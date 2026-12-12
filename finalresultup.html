@@ -21,7 +21,7 @@
 
   * { box-sizing: border-box; font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
   body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; }
-  .container { max-width: 1320px; margin: 0 auto; }
+  .container { max-width: 1480px; margin: 0 auto; }
 
   .top-bar {
     background: linear-gradient(135deg, var(--navy), var(--navy-light));
@@ -72,11 +72,11 @@
   textarea { min-height: 92px; resize: vertical; font-family: inherit; }
 
   .table-scroll { width: 100%; overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-  th, td { border: 1px solid #94a3b8; padding: 7px 6px; text-align: center; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { border: 1px solid #94a3b8; padding: 6px 4px; text-align: center; }
   th { background: #1e293b; color: #fff; font-weight: 600; }
-  th.sub-th { background: #334155; font-size: 11.5px; }
-  td.left, th.left { text-align: left; padding-left: 10px; }
+  th.sub-th { background: #334155; font-size: 11px; }
+  td.left, th.left { text-align: left; padding-left: 8px; }
   tbody tr:nth-child(even) { background: #f8fafc; }
 
   .fail-highlight {
@@ -87,7 +87,7 @@
   .pass-txt { color: var(--pass-text); font-weight: 700; }
   .fail-txt {
     color: var(--fail-text); font-weight: 700;
-    background: var(--fail-bg); padding: 2px 7px; border-radius: 4px;
+    background: var(--fail-bg); padding: 2px 6px; border-radius: 4px;
   }
 
   /* A4 Marksheet Styling */
@@ -155,11 +155,16 @@
   .ms-sig-img { height: 42px; max-width: 150px; object-fit: contain; display: block; margin: 0 auto 4px auto; }
   .ms-sig-line { border-top: 1.5px solid #1e293b; padding-top: 5px; font-weight: 700; color: #0f172a; }
 
-  .print-only-banner { display: none; text-align: center; margin-bottom: 12px; }
+  .print-only-banner { display: none; text-align: center; margin-bottom: 10px; }
 
   @page {
     size: A4 portrait;
-    margin: 8mm;
+    margin: 7mm;
+  }
+
+  @page tabLandscape {
+    size: A4 landscape;
+    margin: 6mm;
   }
 
   @media print {
@@ -170,6 +175,36 @@
     body.mode-ms #tabulationSection { display: none !important; }
     body.mode-tab #marksheetSection { display: none !important; }
     body.mode-tab .print-only-banner { display: block; }
+    body.mode-tab {
+      page: tabLandscape;
+      width: 100%;
+    }
+    body.mode-tab .container {
+      max-width: 100%;
+      width: 100%;
+    }
+    body.mode-tab .table-scroll {
+      overflow: visible !important;
+      width: 100% !important;
+    }
+    body.mode-tab #tabulationSection table {
+      width: 100% !important;
+      table-layout: fixed;
+      font-size: 8.5px !important;
+    }
+    body.mode-tab #tabulationSection th,
+    body.mode-tab #tabulationSection td {
+      padding: 3px 1.5px !important;
+      word-break: break-word;
+    }
+    body.mode-tab #tabulationSection th.sub-th {
+      font-size: 8px !important;
+    }
+    body.mode-tab #tabulationSection td.left,
+    body.mode-tab #tabulationSection th.left {
+      padding-left: 3px !important;
+      text-align: left;
+    }
 
     .marksheet-card {
       box-shadow: none; margin: 0 auto; width: 100%; max-width: 100%;
@@ -301,8 +336,8 @@
 
   <div class="card-panel" id="tabulationSection">
     <div class="print-only-banner">
-      <h2 id="tabBannerSchool" style="margin:0; color:#0f294a;"></h2>
-      <div id="tabBannerSub" style="font-size:12px; color:#475569;"></div>
+      <h2 id="tabBannerSchool" style="margin:0; color:#0f294a; font-size:16px;"></h2>
+      <div id="tabBannerSub" style="font-size:11px; color:#475569;"></div>
     </div>
     <div class="panel-header no-print">
       <h2>Tabulation Sheet (Full Marks: 850)</h2>
@@ -313,33 +348,33 @@
         <thead>
           <tr>
             <th rowspan="2">Roll</th>
-            <th rowspan="2" class="left">Student Name</th>
-            <th colspan="2">Bangla 1st</th>
+            <th rowspan="2" class="left">Name</th>
+            <th colspan="4">Bangla 1st</th>
             <th colspan="2">Bangla 2nd</th>
             <th colspan="4">English (150)</th>
-            <th colspan="2">Math</th>
-            <th colspan="2">Religion</th>
-            <th colspan="2">Science</th>
-            <th colspan="2">ICT</th>
-            <th colspan="2">BGS</th>
-            <th colspan="2">Agriculture</th>
-            <th rowspan="2">Grand<br>Total</th>
+            <th colspan="4">Math</th>
+            <th colspan="4">Religion</th>
+            <th colspan="4">Science</th>
+            <th colspan="4">ICT</th>
+            <th colspan="4">BGS</th>
+            <th colspan="4">Agriculture</th>
+            <th rowspan="2">Total</th>
             <th rowspan="2">GPA</th>
-            <th rowspan="2">Grade</th>
+            <th rowspan="2">Gr</th>
             <th rowspan="2">Merit</th>
             <th rowspan="2">Status</th>
-            <th rowspan="2" class="no-print">Action</th>
+            <th rowspan="2" class="no-print">Del</th>
           </tr>
           <tr>
-            <th class="sub-th">Marks</th><th class="sub-th">GP</th>
-            <th class="sub-th">Marks</th><th class="sub-th">GP</th>
-            <th class="sub-th">1st</th><th class="sub-th">2nd</th><th class="sub-th">Total</th><th class="sub-th">GP</th>
-            <th class="sub-th">Marks</th><th class="sub-th">GP</th>
-            <th class="sub-th">Marks</th><th class="sub-th">GP</th>
-            <th class="sub-th">Marks</th><th class="sub-th">GP</th>
-            <th class="sub-th">Marks</th><th class="sub-th">GP</th>
-            <th class="sub-th">Marks</th><th class="sub-th">GP</th>
-            <th class="sub-th">Marks</th><th class="sub-th">GP</th>
+            <th class="sub-th">W</th><th class="sub-th">M</th><th class="sub-th">Tot</th><th class="sub-th">GP</th>
+            <th class="sub-th">Tot</th><th class="sub-th">GP</th>
+            <th class="sub-th">1st</th><th class="sub-th">2nd</th><th class="sub-th">Tot</th><th class="sub-th">GP</th>
+            <th class="sub-th">W</th><th class="sub-th">M</th><th class="sub-th">Tot</th><th class="sub-th">GP</th>
+            <th class="sub-th">W</th><th class="sub-th">M</th><th class="sub-th">Tot</th><th class="sub-th">GP</th>
+            <th class="sub-th">W</th><th class="sub-th">M</th><th class="sub-th">Tot</th><th class="sub-th">GP</th>
+            <th class="sub-th">M</th><th class="sub-th">P</th><th class="sub-th">Tot</th><th class="sub-th">GP</th>
+            <th class="sub-th">W</th><th class="sub-th">M</th><th class="sub-th">Tot</th><th class="sub-th">GP</th>
+            <th class="sub-th">M</th><th class="sub-th">P</th><th class="sub-th">Tot</th><th class="sub-th">GP</th>
           </tr>
         </thead>
         <tbody id="tabulationBody"></tbody>
@@ -649,25 +684,39 @@ function renderAll() {
     <tr>
       <td>${st.roll}</td>
       <td class="left"><strong>${st.name}</strong></td>
-      <td class="${st.b1Pass ? '' : 'fail-highlight'}">${st.b1Tot}</td>
+      <td class="${st.b1w < 23 ? 'fail-highlight' : ''}">${st.b1w}</td>
+      <td class="${st.b1m < 10 ? 'fail-highlight' : ''}">${st.b1m}</td>
+      <td class="${st.b1Pass ? '' : 'fail-highlight'}"><strong>${st.b1Tot}</strong></td>
       <td class="${st.b1Pass ? '' : 'fail-highlight'}">${st.b1G.gp.toFixed(2)}</td>
-      <td class="${st.b2Pass ? '' : 'fail-highlight'}">${st.b2Tot}</td>
+      <td class="${st.b2Pass ? '' : 'fail-highlight'}"><strong>${st.b2Tot}</strong></td>
       <td class="${st.b2Pass ? '' : 'fail-highlight'}">${st.b2G.gp.toFixed(2)}</td>
       <td>${st.e1}</td>
       <td>${st.e2}</td>
       <td class="${st.engPass ? '' : 'fail-highlight'}"><strong>${st.engTot}</strong></td>
       <td class="${st.engPass ? '' : 'fail-highlight'}">${st.engG.gp.toFixed(2)}</td>
-      <td class="${st.mPass ? '' : 'fail-highlight'}">${st.mTot}</td>
+      <td class="${st.mw < 23 ? 'fail-highlight' : ''}">${st.mw}</td>
+      <td class="${st.mm < 10 ? 'fail-highlight' : ''}">${st.mm}</td>
+      <td class="${st.mPass ? '' : 'fail-highlight'}"><strong>${st.mTot}</strong></td>
       <td class="${st.mPass ? '' : 'fail-highlight'}">${st.mG.gp.toFixed(2)}</td>
-      <td class="${st.rPass ? '' : 'fail-highlight'}">${st.rTot}</td>
+      <td class="${st.rw < 23 ? 'fail-highlight' : ''}">${st.rw}</td>
+      <td class="${st.rm < 10 ? 'fail-highlight' : ''}">${st.rm}</td>
+      <td class="${st.rPass ? '' : 'fail-highlight'}"><strong>${st.rTot}</strong></td>
       <td class="${st.rPass ? '' : 'fail-highlight'}">${st.rG.gp.toFixed(2)}</td>
-      <td class="${st.sPass ? '' : 'fail-highlight'}">${st.sTot}</td>
+      <td class="${st.sw < 23 ? 'fail-highlight' : ''}">${st.sw}</td>
+      <td class="${st.sm < 10 ? 'fail-highlight' : ''}">${st.sm}</td>
+      <td class="${st.sPass ? '' : 'fail-highlight'}"><strong>${st.sTot}</strong></td>
       <td class="${st.sPass ? '' : 'fail-highlight'}">${st.sG.gp.toFixed(2)}</td>
-      <td class="${st.ictPass ? '' : 'fail-highlight'}">${st.ictTot}</td>
+      <td>${st.im}</td>
+      <td>${st.ip}</td>
+      <td class="${st.ictPass ? '' : 'fail-highlight'}"><strong>${st.ictTot}</strong></td>
       <td class="${st.ictPass ? '' : 'fail-highlight'}">${st.ictG.gp.toFixed(2)}</td>
-      <td class="${st.bgsPass ? '' : 'fail-highlight'}">${st.bgsTot}</td>
+      <td class="${st.bw < 23 ? 'fail-highlight' : ''}">${st.bw}</td>
+      <td class="${st.bm < 10 ? 'fail-highlight' : ''}">${st.bm}</td>
+      <td class="${st.bgsPass ? '' : 'fail-highlight'}"><strong>${st.bgsTot}</strong></td>
       <td class="${st.bgsPass ? '' : 'fail-highlight'}">${st.bgsG.gp.toFixed(2)}</td>
-      <td class="${st.agrPass ? '' : 'fail-highlight'}">${st.agrTot}</td>
+      <td>${st.am}</td>
+      <td>${st.ap}</td>
+      <td class="${st.agrPass ? '' : 'fail-highlight'}"><strong>${st.agrTot}</strong></td>
       <td class="${st.agrPass ? '' : 'fail-highlight'}">${st.agrG.gp.toFixed(2)}</td>
       <td><strong>${st.grandTotal}</strong></td>
       <td class="${st.allPassed ? '' : 'fail-highlight'}"><strong>${st.gpa.toFixed(2)}</strong></td>
@@ -699,7 +748,7 @@ function buildMarksheetCard(st, withPageBreak) {
     ? `<img src="${cfg.headSig}" class="ms-sig-img" alt="Head Teacher Sig">`
     : `<div style="height:42px;"></div>`;
 
-  const renderRow = (r, isPracticalSection = false) => {
+  const renderRow = (r) => {
     const col1Display = r.subject.startsWith("English") ? `1st: ${r.c1}` : r.c1;
     const col2Display = r.subject.startsWith("English") ? `2nd: ${r.c2}` : r.c2;
     return `
@@ -752,7 +801,7 @@ function buildMarksheetCard(st, withPageBreak) {
           </tr>
         </thead>
         <tbody>
-          ${st.mainRows.map(r => renderRow(r, false)).join("")}
+          ${st.mainRows.map(r => renderRow(r)).join("")}
           <tr class="ms-sec-gap"><td colspan="7"></td></tr>
           <tr class="ms-sec-banner">
             <td colspan="2">Practical Subjects (ICT &amp; Agriculture)</td>
@@ -762,7 +811,7 @@ function buildMarksheetCard(st, withPageBreak) {
             <td style="text-align:center;">GP (5.00)</td>
             <td style="text-align:center;">Grade</td>
           </tr>
-          ${st.practicalRows.map(r => renderRow(r, true)).join("")}
+          ${st.practicalRows.map(r => renderRow(r)).join("")}
         </tbody>
       </table>
 
