@@ -73,11 +73,33 @@
 
   .table-scroll { width: 100%; overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-size: 12px; }
-  th, td { border: 1px solid #94a3b8; padding: 6px 4px; text-align: center; }
+  th, td { border: 1px solid #94a3b8; padding: 5px 4px; text-align: center; }
   th { background: #1e293b; color: #fff; font-weight: 600; }
   th.sub-th { background: #334155; font-size: 11px; }
-  td.left, th.left { text-align: left; padding-left: 8px; }
+  td.left, th.left { text-align: left; padding-left: 7px; }
   tbody tr:nth-child(even) { background: #f8fafc; }
+
+  /* Stacked W/M on top and Tot/GP below inside a subject cell */
+  .dual-cell { padding: 0 !important; vertical-align: middle; }
+  .dual-wrap { display: flex; flex-direction: column; width: 100%; }
+  .dual-top, .dual-bot {
+    display: grid; grid-template-columns: 1fr 1fr;
+    align-items: center; text-align: center;
+  }
+  .dual-top { border-bottom: 1px solid #cbd5e1; }
+  .dual-top span, .dual-bot span {
+    padding: 2px 2px; font-size: 11px; line-height: 1.25;
+  }
+  .dual-top span:first-child, .dual-bot span:first-child {
+    border-right: 1px solid #cbd5e1;
+  }
+  .dual-bot { background: #f1f5f9; font-weight: 700; color: #0f294a; }
+
+  /* Bangla 2nd has only Tot on top and GP below */
+  .b2-cell { padding: 0 !important; vertical-align: middle; }
+  .b2-wrap { display: flex; flex-direction: column; width: 100%; }
+  .b2-top { padding: 2px 3px; font-size: 11.5px; font-weight: 700; border-bottom: 1px solid #cbd5e1; line-height: 1.25; }
+  .b2-bot { padding: 2px 3px; font-size: 11px; font-weight: 700; background: #f1f5f9; color: #0f294a; line-height: 1.25; }
 
   .fail-highlight {
     color: var(--fail-text) !important;
@@ -155,7 +177,7 @@
   .ms-sig-img { height: 42px; max-width: 150px; object-fit: contain; display: block; margin: 0 auto 4px auto; }
   .ms-sig-line { border-top: 1.5px solid #1e293b; padding-top: 5px; font-weight: 700; color: #0f172a; }
 
-  .print-only-banner { display: none; text-align: center; margin-bottom: 10px; }
+  .print-only-banner { display: none; text-align: center; margin-bottom: 8px; }
 
   @page {
     size: A4 portrait;
@@ -189,21 +211,26 @@
     }
     body.mode-tab #tabulationSection table {
       width: 100% !important;
-      table-layout: fixed;
-      font-size: 8.5px !important;
+      table-layout: auto;
+      font-size: 10px !important;
     }
     body.mode-tab #tabulationSection th,
     body.mode-tab #tabulationSection td {
-      padding: 3px 1.5px !important;
-      word-break: break-word;
-    }
-    body.mode-tab #tabulationSection th.sub-th {
-      font-size: 8px !important;
+      padding: 3px 3px !important;
+      word-break: normal;
     }
     body.mode-tab #tabulationSection td.left,
     body.mode-tab #tabulationSection th.left {
-      padding-left: 3px !important;
+      white-space: nowrap;
+      padding-left: 5px !important;
       text-align: left;
+    }
+    body.mode-tab .dual-top span,
+    body.mode-tab .dual-bot span,
+    body.mode-tab .b2-top,
+    body.mode-tab .b2-bot {
+      font-size: 9.5px !important;
+      padding: 1.5px 2px !important;
     }
 
     .marksheet-card {
@@ -336,7 +363,7 @@
 
   <div class="card-panel" id="tabulationSection">
     <div class="print-only-banner">
-      <h2 id="tabBannerSchool" style="margin:0; color:#0f294a; font-size:16px;"></h2>
+      <h2 id="tabBannerSchool" style="margin:0; color:#0f294a; font-size:15px;"></h2>
       <div id="tabBannerSub" style="font-size:11px; color:#475569;"></div>
     </div>
     <div class="panel-header no-print">
@@ -349,15 +376,15 @@
           <tr>
             <th rowspan="2">Roll</th>
             <th rowspan="2" class="left">Name</th>
-            <th colspan="4">Bangla 1st</th>
-            <th colspan="2">Bangla 2nd</th>
-            <th colspan="4">English (150)</th>
-            <th colspan="4">Math</th>
-            <th colspan="4">Religion</th>
-            <th colspan="4">Science</th>
-            <th colspan="4">ICT</th>
-            <th colspan="4">BGS</th>
-            <th colspan="4">Agriculture</th>
+            <th>Bangla 1st</th>
+            <th>Bangla 2nd</th>
+            <th>English (150)</th>
+            <th>Math</th>
+            <th>Religion</th>
+            <th>Science</th>
+            <th>ICT</th>
+            <th>BGS</th>
+            <th>Agriculture</th>
             <th rowspan="2">Total</th>
             <th rowspan="2">GPA</th>
             <th rowspan="2">Gr</th>
@@ -366,15 +393,15 @@
             <th rowspan="2" class="no-print">Del</th>
           </tr>
           <tr>
-            <th class="sub-th">W</th><th class="sub-th">M</th><th class="sub-th">Tot</th><th class="sub-th">GP</th>
-            <th class="sub-th">Tot</th><th class="sub-th">GP</th>
-            <th class="sub-th">1st</th><th class="sub-th">2nd</th><th class="sub-th">Tot</th><th class="sub-th">GP</th>
-            <th class="sub-th">W</th><th class="sub-th">M</th><th class="sub-th">Tot</th><th class="sub-th">GP</th>
-            <th class="sub-th">W</th><th class="sub-th">M</th><th class="sub-th">Tot</th><th class="sub-th">GP</th>
-            <th class="sub-th">W</th><th class="sub-th">M</th><th class="sub-th">Tot</th><th class="sub-th">GP</th>
-            <th class="sub-th">M</th><th class="sub-th">P</th><th class="sub-th">Tot</th><th class="sub-th">GP</th>
-            <th class="sub-th">W</th><th class="sub-th">M</th><th class="sub-th">Tot</th><th class="sub-th">GP</th>
-            <th class="sub-th">M</th><th class="sub-th">P</th><th class="sub-th">Tot</th><th class="sub-th">GP</th>
+            <th class="sub-th">W / M<br><small style="font-weight:400;">Tot / GP</small></th>
+            <th class="sub-th">Total<br><small style="font-weight:400;">GP</small></th>
+            <th class="sub-th">1st / 2nd<br><small style="font-weight:400;">Tot / GP</small></th>
+            <th class="sub-th">W / M<br><small style="font-weight:400;">Tot / GP</small></th>
+            <th class="sub-th">W / M<br><small style="font-weight:400;">Tot / GP</small></th>
+            <th class="sub-th">W / M<br><small style="font-weight:400;">Tot / GP</small></th>
+            <th class="sub-th">M / P<br><small style="font-weight:400;">Tot / GP</small></th>
+            <th class="sub-th">W / M<br><small style="font-weight:400;">Tot / GP</small></th>
+            <th class="sub-th">M / P<br><small style="font-weight:400;">Tot / GP</small></th>
           </tr>
         </thead>
         <tbody id="tabulationBody"></tbody>
@@ -668,6 +695,34 @@ function getRankedList() {
   return evalList.sort((a, b) => a.roll - b.roll).map(st => ({ ...st, merit: rankMap[st.roll] }));
 }
 
+function dualSubjectCell(v1, f1, v2, f2, tot, gp, passed) {
+  return `
+    <td class="dual-cell">
+      <div class="dual-wrap">
+        <div class="dual-top">
+          <span class="${f1 ? 'fail-highlight' : ''}">${v1}</span>
+          <span class="${f2 ? 'fail-highlight' : ''}">${v2}</span>
+        </div>
+        <div class="dual-bot">
+          <span class="${passed ? '' : 'fail-highlight'}">${tot}</span>
+          <span class="${passed ? '' : 'fail-highlight'}">${gp.toFixed(2)}</span>
+        </div>
+      </div>
+    </td>
+  `;
+}
+
+function b2SubjectCell(tot, gp, passed) {
+  return `
+    <td class="b2-cell">
+      <div class="b2-wrap">
+        <div class="b2-top ${passed ? '' : 'fail-highlight'}">${tot}</div>
+        <div class="b2-bot ${passed ? '' : 'fail-highlight'}">${gp.toFixed(2)}</div>
+      </div>
+    </td>
+  `;
+}
+
 function renderAll() {
   localStorage.setItem(DATA_KEY, JSON.stringify(students));
   renderSubjectEntryTable();
@@ -682,42 +737,17 @@ function renderAll() {
 
   document.getElementById("tabulationBody").innerHTML = ranked.map(st => `
     <tr>
-      <td>${st.roll}</td>
+      <td><strong>${st.roll}</strong></td>
       <td class="left"><strong>${st.name}</strong></td>
-      <td class="${st.b1w < 23 ? 'fail-highlight' : ''}">${st.b1w}</td>
-      <td class="${st.b1m < 10 ? 'fail-highlight' : ''}">${st.b1m}</td>
-      <td class="${st.b1Pass ? '' : 'fail-highlight'}"><strong>${st.b1Tot}</strong></td>
-      <td class="${st.b1Pass ? '' : 'fail-highlight'}">${st.b1G.gp.toFixed(2)}</td>
-      <td class="${st.b2Pass ? '' : 'fail-highlight'}"><strong>${st.b2Tot}</strong></td>
-      <td class="${st.b2Pass ? '' : 'fail-highlight'}">${st.b2G.gp.toFixed(2)}</td>
-      <td>${st.e1}</td>
-      <td>${st.e2}</td>
-      <td class="${st.engPass ? '' : 'fail-highlight'}"><strong>${st.engTot}</strong></td>
-      <td class="${st.engPass ? '' : 'fail-highlight'}">${st.engG.gp.toFixed(2)}</td>
-      <td class="${st.mw < 23 ? 'fail-highlight' : ''}">${st.mw}</td>
-      <td class="${st.mm < 10 ? 'fail-highlight' : ''}">${st.mm}</td>
-      <td class="${st.mPass ? '' : 'fail-highlight'}"><strong>${st.mTot}</strong></td>
-      <td class="${st.mPass ? '' : 'fail-highlight'}">${st.mG.gp.toFixed(2)}</td>
-      <td class="${st.rw < 23 ? 'fail-highlight' : ''}">${st.rw}</td>
-      <td class="${st.rm < 10 ? 'fail-highlight' : ''}">${st.rm}</td>
-      <td class="${st.rPass ? '' : 'fail-highlight'}"><strong>${st.rTot}</strong></td>
-      <td class="${st.rPass ? '' : 'fail-highlight'}">${st.rG.gp.toFixed(2)}</td>
-      <td class="${st.sw < 23 ? 'fail-highlight' : ''}">${st.sw}</td>
-      <td class="${st.sm < 10 ? 'fail-highlight' : ''}">${st.sm}</td>
-      <td class="${st.sPass ? '' : 'fail-highlight'}"><strong>${st.sTot}</strong></td>
-      <td class="${st.sPass ? '' : 'fail-highlight'}">${st.sG.gp.toFixed(2)}</td>
-      <td>${st.im}</td>
-      <td>${st.ip}</td>
-      <td class="${st.ictPass ? '' : 'fail-highlight'}"><strong>${st.ictTot}</strong></td>
-      <td class="${st.ictPass ? '' : 'fail-highlight'}">${st.ictG.gp.toFixed(2)}</td>
-      <td class="${st.bw < 23 ? 'fail-highlight' : ''}">${st.bw}</td>
-      <td class="${st.bm < 10 ? 'fail-highlight' : ''}">${st.bm}</td>
-      <td class="${st.bgsPass ? '' : 'fail-highlight'}"><strong>${st.bgsTot}</strong></td>
-      <td class="${st.bgsPass ? '' : 'fail-highlight'}">${st.bgsG.gp.toFixed(2)}</td>
-      <td>${st.am}</td>
-      <td>${st.ap}</td>
-      <td class="${st.agrPass ? '' : 'fail-highlight'}"><strong>${st.agrTot}</strong></td>
-      <td class="${st.agrPass ? '' : 'fail-highlight'}">${st.agrG.gp.toFixed(2)}</td>
+      ${dualSubjectCell(st.b1w, st.b1w < 23, st.b1m, st.b1m < 10, st.b1Tot, st.b1G.gp, st.b1Pass)}
+      ${b2SubjectCell(st.b2Tot, st.b2G.gp, st.b2Pass)}
+      ${dualSubjectCell(st.e1, false, st.e2, false, st.engTot, st.engG.gp, st.engPass)}
+      ${dualSubjectCell(st.mw, st.mw < 23, st.mm, st.mm < 10, st.mTot, st.mG.gp, st.mPass)}
+      ${dualSubjectCell(st.rw, st.rw < 23, st.rm, st.rm < 10, st.rTot, st.rG.gp, st.rPass)}
+      ${dualSubjectCell(st.sw, st.sw < 23, st.sm, st.sm < 10, st.sTot, st.sG.gp, st.sPass)}
+      ${dualSubjectCell(st.im, false, st.ip, false, st.ictTot, st.ictG.gp, st.ictPass)}
+      ${dualSubjectCell(st.bw, st.bw < 23, st.bm, st.bm < 10, st.bgsTot, st.bgsG.gp, st.bgsPass)}
+      ${dualSubjectCell(st.am, false, st.ap, false, st.agrTot, st.agrG.gp, st.agrPass)}
       <td><strong>${st.grandTotal}</strong></td>
       <td class="${st.allPassed ? '' : 'fail-highlight'}"><strong>${st.gpa.toFixed(2)}</strong></td>
       <td class="${st.allPassed ? '' : 'fail-highlight'}"><strong>${st.finalGrade}</strong></td>
