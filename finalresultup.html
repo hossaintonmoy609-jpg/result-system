@@ -75,11 +75,12 @@
   table { width: 100%; border-collapse: collapse; font-size: 12px; }
   th, td { border: 1px solid #94a3b8; padding: 5px 4px; text-align: center; }
   th { background: #1e293b; color: #fff; font-weight: 600; }
-  th.sub-th { background: #334155; font-size: 11px; }
+  th.sub-th { background: #334155; font-size: 10.5px; padding: 3px 2px; }
+  th.sub-th-bot { background: #1e3a5f; color: #e2e8f0; font-size: 10.5px; padding: 2.5px 2px; }
   td.left, th.left { text-align: left; padding-left: 7px; }
   tbody tr:nth-child(even) { background: #f8fafc; }
 
-  /* Stacked W/M on top and Tot/GP below inside a subject cell */
+  /* Stacked Wr/MCQ on top and Tot/GP below inside a subject cell */
   .dual-cell { padding: 0 !important; vertical-align: middle; }
   .dual-wrap { display: flex; flex-direction: column; width: 100%; }
   .dual-top, .dual-bot {
@@ -95,7 +96,7 @@
   }
   .dual-bot { background: #f1f5f9; font-weight: 700; color: #0f294a; }
 
-  /* Bangla 2nd has only Tot on top and GP below */
+  /* Bangla 2nd has Total on top and GP below */
   .b2-cell { padding: 0 !important; vertical-align: middle; }
   .b2-wrap { display: flex; flex-direction: column; width: 100%; }
   .b2-top { padding: 2px 3px; font-size: 11.5px; font-weight: 700; border-bottom: 1px solid #cbd5e1; line-height: 1.25; }
@@ -218,6 +219,11 @@
     body.mode-tab #tabulationSection td {
       padding: 3px 3px !important;
       word-break: normal;
+    }
+    body.mode-tab #tabulationSection th.sub-th,
+    body.mode-tab #tabulationSection th.sub-th-bot {
+      font-size: 8.5px !important;
+      padding: 2px 2px !important;
     }
     body.mode-tab #tabulationSection td.left,
     body.mode-tab #tabulationSection th.left {
@@ -374,8 +380,8 @@
       <table>
         <thead>
           <tr>
-            <th rowspan="2">Roll</th>
-            <th rowspan="2" class="left">Name</th>
+            <th rowspan="3">Roll</th>
+            <th rowspan="3" class="left">Name</th>
             <th>Bangla 1st</th>
             <th>Bangla 2nd</th>
             <th>English (150)</th>
@@ -385,23 +391,34 @@
             <th>ICT</th>
             <th>BGS</th>
             <th>Agriculture</th>
-            <th rowspan="2">Total</th>
-            <th rowspan="2">GPA</th>
-            <th rowspan="2">Gr</th>
-            <th rowspan="2">Merit</th>
-            <th rowspan="2">Status</th>
-            <th rowspan="2" class="no-print">Del</th>
+            <th rowspan="3">Total</th>
+            <th rowspan="3">GPA</th>
+            <th rowspan="3">Gr</th>
+            <th rowspan="3">Merit</th>
+            <th rowspan="3">Status</th>
+            <th rowspan="3" class="no-print">Del</th>
           </tr>
           <tr>
-            <th class="sub-th">W / M<br><small style="font-weight:400;">Tot / GP</small></th>
-            <th class="sub-th">Total<br><small style="font-weight:400;">GP</small></th>
-            <th class="sub-th">1st / 2nd<br><small style="font-weight:400;">Tot / GP</small></th>
-            <th class="sub-th">W / M<br><small style="font-weight:400;">Tot / GP</small></th>
-            <th class="sub-th">W / M<br><small style="font-weight:400;">Tot / GP</small></th>
-            <th class="sub-th">W / M<br><small style="font-weight:400;">Tot / GP</small></th>
-            <th class="sub-th">M / P<br><small style="font-weight:400;">Tot / GP</small></th>
-            <th class="sub-th">W / M<br><small style="font-weight:400;">Tot / GP</small></th>
-            <th class="sub-th">M / P<br><small style="font-weight:400;">Tot / GP</small></th>
+            <th class="sub-th">Wr / MCQ</th>
+            <th class="sub-th">Total</th>
+            <th class="sub-th">1st / 2nd</th>
+            <th class="sub-th">Wr / MCQ</th>
+            <th class="sub-th">Wr / MCQ</th>
+            <th class="sub-th">Wr / MCQ</th>
+            <th class="sub-th">MCQ / Prac</th>
+            <th class="sub-th">Wr / MCQ</th>
+            <th class="sub-th">MCQ / Prac</th>
+          </tr>
+          <tr>
+            <th class="sub-th-bot">Tot / GP</th>
+            <th class="sub-th-bot">GP</th>
+            <th class="sub-th-bot">Tot / GP</th>
+            <th class="sub-th-bot">Tot / GP</th>
+            <th class="sub-th-bot">Tot / GP</th>
+            <th class="sub-th-bot">Tot / GP</th>
+            <th class="sub-th-bot">Tot / GP</th>
+            <th class="sub-th-bot">Tot / GP</th>
+            <th class="sub-th-bot">Tot / GP</th>
           </tr>
         </thead>
         <tbody id="tabulationBody"></tbody>
@@ -526,7 +543,7 @@ const subjectSchemas = {
   sci: { title: "General Science (Full Marks: 100 | Written Pass: 23/70, MCQ Pass: 10/30)", cols: ["Written (70)", "MCQ (30)"], fields: ["sw", "sm"] },
   ict: { title: "Information & Communication Technology (Full Marks: 50 | Pass: 17)", cols: ["MCQ (25)", "Practical (25)"], fields: ["im", "ip"] },
   bgs: { title: "Bangladesh & Global Studies (Full Marks: 100 | Written Pass: 23/70, MCQ Pass: 10/30)", cols: ["Written (70)", "MCQ (30)"], fields: ["bw", "bm"] },
-  agr: { title: "Agriculture Studies (Full Marks: 50 | Pass: 17)", cols: ["MCQ (25)", "Practical (25)"], fields: ["am", "ap"] }
+  agr: { title: "Agriculture Studies (MCQ: 25, Practical: 25 | Total: 50, Pass: 17)", cols: ["MCQ (25)", "Practical (25)"], fields: ["am", "ap"] }
 };
 
 function renderSubjectEntryTable() {
