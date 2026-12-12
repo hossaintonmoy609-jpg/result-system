@@ -270,8 +270,16 @@
       <button type="button" class="btn-success" onclick="printSingle()">Print Current Marksheet (A4)</button>
       <button type="button" class="btn-gold" onclick="printAll()">Print All Marksheets</button>
       <button type="button" class="btn-info" onclick="printTabulation()">Print Tabulation</button>
-      <button type="button" class="btn-light" onclick="exportJSON()">Backup JSON</button>
+      <button type="button" class="btn-light" onclick="exportJSON()">Download Backup</button>
+      <button type="button" class="btn-light" onclick="document.getElementById('restoreFile').click()">Restore Backup</button>
+      <button type="button" class="btn-light" onclick="saveExamArchive()">Save Exam Copy</button>
+      <button type="button" class="btn-light" onclick="restoreExamArchive()">Restore Saved Exam</button>
+      <input id="restoreFile" type="file" accept=".json,application/json" style="display:none" onchange="importJSON(event)">
     </div>
+  </div>
+  <div class="no-print" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 2px 12px;font-size:12px;color:var(--muted);">
+    <strong>Data safety:</strong> <span id="backupStatus">Preparing automatic backup…</span>
+    <span>• Automatic local recovery backup is kept in this browser. Download a JSON backup to protect against browser/device loss.</span>
   </div>
 
   <details class="card-panel no-print">
@@ -448,6 +456,7 @@ const sampleStudents = [
   { roll: 3, name: "Tawsif Islam Siam", b1w: 37, b1m: 21, b2w: 21, b2m: 6, e1: 60, e2: 35, mw: 29, mm: 12, rw: 36, rm: 19, sw: 20, sm: 18, im: 18, ip: 20, bw: 39, bm: 19, am: 17, ap: 24 }
 ];
 
+const HAD_LOCAL_DATA = localStorage.getItem(DATA_KEY) !== null || localStorage.getItem(CFG_KEY) !== null;
 let students = JSON.parse(localStorage.getItem(DATA_KEY) || "null") || [...sampleStudents];
 let cfg = JSON.parse(localStorage.getItem(CFG_KEY) || "null") || {
   school: "Medinimondal Anwar Chowdhury High School",
@@ -458,6 +467,188 @@ let cfg = JSON.parse(localStorage.getItem(CFG_KEY) || "null") || {
   teacherSig: "",
   headSig: ""
 };
+
+
+// Resilient local backup store. This is separate from the app's original data keys.
+const BACKUP_DB = "machs_result_safety_db";
+const BACKUP_STORE = "backups";
+let backupTimer = null;
+
+function openBackupDB() {
+  return new Promise((resolve, reject) => {
+    if (!("indexedDB" in window)) return reject(new Error("IndexedDB is unavailable"));
+    const request = indexedDB.open(BACKUP_DB, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(BACKUP_STORE)) {
+        db.createObjectStore(BACKUP_STORE, { keyPath: "id" });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("Could not open backup storage"));
+  });
+}
+
+function backupPayload() {
+  return {
+    app: "School Result System",
+    formatVersion: 2,
+    savedAt: new Date().toISOString(),
+    cfg: JSON.parse(JSON.stringify(cfg)),
+    students: JSON.parse(JSON.stringify(students))
+  };
+}
+
+function setBackupStatus(message, isError = false) {
+  const el = document.getElementById("backupStatus");
+  if (el) {
+    el.textContent = message;
+    el.style.color = isError ? "#b91c1c" : "#047857";
+  }
+}
+
+function scheduleAutoBackup() {
+  clearTimeout(backupTimer);
+  backupTimer = setTimeout(() => saveAutoBackup(), 500);
+}
+
+async function saveAutoBackup() {
+  try {
+    const db = await openBackupDB();
+    const payload = backupPayload();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(BACKUP_STORE, "readwrite");
+      tx.objectStore(BACKUP_STORE).put({ id: "latest", payload });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error("Backup transaction aborted"));
+    });
+    db.close();
+    setBackupStatus("Automatic recovery copy saved • " + new Date().toLocaleTimeString());
+  } catch (err) {
+    setBackupStatus("Automatic local backup unavailable; please download a backup file.", true);
+  }
+}
+
+async function recoverAutoBackup() {
+  try {
+    const db = await openBackupDB();
+    const record = await new Promise((resolve, reject) => {
+      const tx = db.transaction(BACKUP_STORE, "readonly");
+      const req = tx.objectStore(BACKUP_STORE).get("latest");
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error);
+    });
+    db.close();
+    if (!record || !record.payload || !Array.isArray(record.payload.students)) return false;
+    const current = JSON.stringify({ cfg, students });
+    const recovered = JSON.stringify({ cfg: record.payload.cfg, students: record.payload.students });
+    if (current === recovered) return false;
+    if (!HAD_LOCAL_DATA && record.payload.students.length) {
+      if (confirm("A previous automatic backup was found. Restore it?")) {
+        applyBackupData(record.payload);
+        return true;
+      }
+    }
+    return false;
+  } catch (err) {
+    return false;
+  }
+}
+
+function applyBackupData(data) {
+  if (!data || !Array.isArray(data.students) || !data.cfg || typeof data.cfg !== "object") {
+    alert("This backup file is not valid for the Result System.");
+    return false;
+  }
+  students = data.students;
+  cfg = {
+    school: data.cfg.school || "",
+    addr: data.cfg.addr || "",
+    exam: data.cfg.exam || "",
+    cls: data.cfg.cls || "",
+    logo: data.cfg.logo || "",
+    teacherSig: data.cfg.teacherSig || "",
+    headSig: data.cfg.headSig || ""
+  };
+  localStorage.setItem(DATA_KEY, JSON.stringify(students));
+  localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+  loadConfigInputs();
+  renderAll();
+  scheduleAutoBackup();
+  return true;
+}
+
+function importJSON(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if (!confirm("বর্তমান ডেটা ব্যাকআপ ফাইলের ডেটা দিয়ে প্রতিস্থাপন হবে। চালিয়ে যাবেন?")) return;
+      if (applyBackupData(data)) alert("Backup restored successfully.");
+    } catch (err) {
+      alert("JSON file could not be read. Please select a valid Result System backup.");
+    } finally {
+      event.target.value = "";
+    }
+  };
+  reader.readAsText(file);
+}
+
+async function saveExamArchive() {
+  const payload = backupPayload();
+  const archiveId = [cfg.school, cfg.exam, cfg.cls].join(" | ");
+  try {
+    const db = await openBackupDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(BACKUP_STORE, "readwrite");
+      tx.objectStore(BACKUP_STORE).put({
+        id: "exam:" + archiveId,
+        label: archiveId,
+        payload
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+    setBackupStatus("Saved exam copy: " + archiveId);
+    alert("এই পরীক্ষার আলাদা কপি সংরক্ষণ করা হয়েছে।");
+  } catch (err) {
+    alert("Exam archive could not be saved in this browser.");
+  }
+}
+
+async function restoreExamArchive() {
+  try {
+    const db = await openBackupDB();
+    const records = await new Promise((resolve, reject) => {
+      const tx = db.transaction(BACKUP_STORE, "readonly");
+      const req = tx.objectStore(BACKUP_STORE).getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
+    });
+    db.close();
+    const archives = records.filter(r => r.id && r.id.startsWith("exam:"));
+    if (!archives.length) {
+      alert("কোনো সংরক্ষিত পরীক্ষার কপি পাওয়া যায়নি।");
+      return;
+    }
+    const labels = archives.map((r, i) => `${i + 1}. ${r.label}`).join("\\n");
+    const choice = prompt("যে পরীক্ষাটি ফিরিয়ে আনতে চান তার নম্বর লিখুন:\\n" + labels);
+    if (choice === null) return;
+    const index = Number(choice) - 1;
+    if (!Number.isInteger(index) || index < 0 || index >= archives.length) {
+      alert("সঠিক নম্বর নির্বাচন করুন।");
+      return;
+    }
+    if (!confirm("বর্তমান ডেটা নির্বাচিত পরীক্ষার ডেটা দিয়ে প্রতিস্থাপন হবে। চালিয়ে যাবেন?")) return;
+    if (applyBackupData(archives[index].payload)) alert("Saved exam restored successfully.");
+  } catch (err) {
+    alert("Saved exam copies could not be loaded.");
+  }
+}
 
 function loadConfigInputs() {
   document.getElementById("cfgSchool").value = cfg.school;
@@ -742,6 +933,8 @@ function b2SubjectCell(tot, gp, passed) {
 
 function renderAll() {
   localStorage.setItem(DATA_KEY, JSON.stringify(students));
+  localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+  scheduleAutoBackup();
   renderSubjectEntryTable();
 
   const ranked = getRankedList();
@@ -931,11 +1124,13 @@ function resetDemo() {
 }
 
 function exportJSON() {
-  const blob = new Blob([JSON.stringify({ cfg, students }, null, 2)], { type: "application/json" });
+  const blob = new Blob([JSON.stringify(backupPayload(), null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "school_result_backup.json";
+  a.download = "school_result_backup_" + new Date().toISOString().slice(0,10) + ".json";
   a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  setBackupStatus("Download backup created • upload it to Google Drive for off-device protection.");
 }
 
 function printSingle() {
@@ -962,7 +1157,9 @@ function printTabulation() {
 }
 
 loadConfigInputs();
-renderAll();
+recoverAutoBackup().then(restored => {
+  if (!restored) renderAll();
+});
 </script>
 </body>
 </html>
