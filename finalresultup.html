@@ -80,7 +80,6 @@
   td.left, th.left { text-align: left; padding-left: 7px; }
   tbody tr:nth-child(even) { background: #f8fafc; }
 
-  /* Stacked Wr/MCQ on top and Tot/GP below inside a subject cell */
   .dual-cell { padding: 0 !important; vertical-align: middle; }
   .dual-wrap { display: flex; flex-direction: column; width: 100%; }
   .dual-top, .dual-bot {
@@ -96,7 +95,6 @@
   }
   .dual-bot { background: #f1f5f9; font-weight: 700; color: #0f294a; }
 
-  /* Bangla 2nd has Total on top and GP below */
   .b2-cell { padding: 0 !important; vertical-align: middle; }
   .b2-wrap { display: flex; flex-direction: column; width: 100%; }
   .b2-top { padding: 2px 3px; font-size: 11.5px; font-weight: 700; border-bottom: 1px solid #cbd5e1; line-height: 1.25; }
@@ -113,7 +111,6 @@
     background: var(--fail-bg); padding: 2px 6px; border-radius: 4px;
   }
 
-  /* A4 Marksheet Styling */
   .marksheet-card {
     max-width: 820px; margin: 12px auto; background: #fff;
     border: 3px solid var(--navy); outline: 2px solid var(--gold); outline-offset: -7px;
@@ -180,15 +177,8 @@
 
   .print-only-banner { display: none; text-align: center; margin-bottom: 8px; }
 
-  @page {
-    size: A4 portrait;
-    margin: 7mm;
-  }
-
-  @page tabLandscape {
-    size: A4 landscape;
-    margin: 6mm;
-  }
+  @page { size: A4 portrait; margin: 7mm; }
+  @page tabLandscape { size: A4 landscape; margin: 6mm; }
 
   @media print {
     * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
@@ -198,51 +188,24 @@
     body.mode-ms #tabulationSection { display: none !important; }
     body.mode-tab #marksheetSection { display: none !important; }
     body.mode-tab .print-only-banner { display: block; }
-    body.mode-tab {
-      page: tabLandscape;
-      width: 100%;
-    }
-    body.mode-tab .container {
-      max-width: 100%;
-      width: 100%;
-    }
-    body.mode-tab .table-scroll {
-      overflow: visible !important;
-      width: 100% !important;
-    }
-    body.mode-tab #tabulationSection table {
-      width: 100% !important;
-      table-layout: auto;
-      font-size: 10px !important;
-    }
+    body.mode-tab { page: tabLandscape; width: 100%; }
+    body.mode-tab .container { max-width: 100%; width: 100%; }
+    body.mode-tab .table-scroll { overflow: visible !important; width: 100% !important; }
+    body.mode-tab #tabulationSection table { width: 100% !important; table-layout: auto; font-size: 10px !important; }
     body.mode-tab #tabulationSection th,
-    body.mode-tab #tabulationSection td {
-      padding: 3px 3px !important;
-      word-break: normal;
-    }
+    body.mode-tab #tabulationSection td { padding: 3px 3px !important; word-break: normal; }
     body.mode-tab #tabulationSection th.sub-th,
-    body.mode-tab #tabulationSection th.sub-th-bot {
-      font-size: 8.5px !important;
-      padding: 2px 2px !important;
-    }
+    body.mode-tab #tabulationSection th.sub-th-bot { font-size: 8.5px !important; padding: 2px 2px !important; }
     body.mode-tab #tabulationSection td.left,
-    body.mode-tab #tabulationSection th.left {
-      white-space: nowrap;
-      padding-left: 5px !important;
-      text-align: left;
-    }
+    body.mode-tab #tabulationSection th.left { white-space: nowrap; padding-left: 5px !important; text-align: left; }
     body.mode-tab .dual-top span,
     body.mode-tab .dual-bot span,
     body.mode-tab .b2-top,
-    body.mode-tab .b2-bot {
-      font-size: 9.5px !important;
-      padding: 1.5px 2px !important;
-    }
+    body.mode-tab .b2-bot { font-size: 9.5px !important; padding: 1.5px 2px !important; }
 
     .marksheet-card {
       box-shadow: none; margin: 0 auto; width: 100%; max-width: 100%;
-      padding: 18px 22px;
-      page-break-inside: avoid;
+      padding: 18px 22px; page-break-inside: avoid;
     }
     .ms-inst-name { font-size: 23px; }
     .ms-info-grid { font-size: 14.5px; padding: 10px 14px; margin-bottom: 12px; }
@@ -270,16 +233,10 @@
       <button type="button" class="btn-success" onclick="printSingle()">Print Current Marksheet (A4)</button>
       <button type="button" class="btn-gold" onclick="printAll()">Print All Marksheets</button>
       <button type="button" class="btn-info" onclick="printTabulation()">Print Tabulation</button>
-      <button type="button" class="btn-light" onclick="exportJSON()">Download Backup</button>
-      <button type="button" class="btn-light" onclick="document.getElementById('restoreFile').click()">Restore Backup</button>
-      <button type="button" class="btn-light" onclick="saveExamArchive()">Save Exam Copy</button>
-      <button type="button" class="btn-light" onclick="restoreExamArchive()">Restore Saved Exam</button>
-      <input id="restoreFile" type="file" accept=".json,application/json" style="display:none" onchange="importJSON(event)">
+      <button type="button" class="btn-light" onclick="exportJSON()">Export JSON</button>
+      <button type="button" class="btn-light" onclick="document.getElementById('importFile').click()">Import JSON</button>
+      <input id="importFile" type="file" accept=".json,application/json" style="display:none" onchange="importJSON(event)">
     </div>
-  </div>
-  <div class="no-print" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 2px 12px;font-size:12px;color:var(--muted);">
-    <strong>Data safety:</strong> <span id="backupStatus">Preparing automatic backup…</span>
-    <span>• Automatic local recovery backup is kept in this browser. Download a JSON backup to protect against browser/device loss.</span>
   </div>
 
   <details class="card-panel no-print">
@@ -325,316 +282,4 @@
   <div class="grid-2 no-print">
     <div class="card-panel">
       <div class="panel-header">
-        <h2>Step 1: Add All Students (Roll &amp; Name)</h2>
-        <span class="badge-info">Bulk Entry</span>
-      </div>
-      <label>Enter Roll and Name per line (separated by comma, dash, or tab):</label>
-      <textarea id="bulkStudentsInput" placeholder="Example:
-1, Dibakor Mondol
-2, Aditya Das
-3, Tawsif Islam Siam"></textarea>
-      <div style="margin-top:10px; display:flex; flex-wrap:wrap; gap:8px;">
-        <button type="button" class="btn-primary" onclick="addBulkStudents()">Add / Update All Students</button>
-        <button type="button" class="btn-light" onclick="fillSampleBulk()">Load Sample List</button>
-      </div>
-    </div>
-
-    <div class="card-panel">
-      <div class="panel-header">
-        <h2>Step 2: Subject-Wise Marks Entry</h2>
-        <span class="badge-info">One Subject at a Time</span>
-      </div>
-      <label>Select Subject to Enter Marks for All Students:</label>
-      <select id="subjectSelector" onchange="renderSubjectEntryTable()">
-        <option value="b1">Bangla 1st Paper (Written: 70, MCQ: 30 | Total: 100, Pass: 33)</option>
-        <option value="b2">Bangla 2nd Paper (Total: 50 [Pass 17])</option>
-        <option value="eng">English 1st (100) &amp; 2nd (50) [Combined Total: 150, Pass: 50]</option>
-        <option value="math">Mathematics (Written: 70, MCQ: 30 | Total: 100, Pass: 33)</option>
-        <option value="rel">Religion &amp; Moral Edu. (Written: 70, MCQ: 30 | Total: 100, Pass: 33)</option>
-        <option value="sci">General Science (Written: 70, MCQ: 30 | Total: 100, Pass: 33)</option>
-        <option value="ict">ICT (MCQ: 25, Practical: 25 | Total: 50, Pass: 17)</option>
-        <option value="bgs">Bangladesh &amp; Global Studies (Written: 70, MCQ: 30 | Total: 100, Pass: 33)</option>
-        <option value="agr">Agriculture / Home Science (MCQ: 25, Practical: 25 | Total: 50, Pass: 17)</option>
-      </select>
-      <p style="font-size:12px; color:var(--muted); margin:8px 0 0 0;">
-        Choose a subject above, type marks down the column for every student, and click <strong>Save Subject Marks</strong>.
-      </p>
-    </div>
-  </div>
-
-  <div class="card-panel no-print">
-    <div class="panel-header">
-      <h2 id="subjectEntryTitle">Subject Marks Sheet</h2>
-      <button type="button" class="btn-success" onclick="saveSubjectMarks()">Save Subject Marks</button>
-    </div>
-    <div class="table-scroll">
-      <table>
-        <thead id="subjEntryHead"></thead>
-        <tbody id="subjEntryBody"></tbody>
-      </table>
-    </div>
-  </div>
-
-  <div class="card-panel" id="tabulationSection">
-    <div class="print-only-banner">
-      <h2 id="tabBannerSchool" style="margin:0; color:#0f294a; font-size:15px;"></h2>
-      <div id="tabBannerSub" style="font-size:11px; color:#475569;"></div>
-    </div>
-    <div class="panel-header no-print">
-      <h2>Tabulation Sheet (Full Marks: 850)</h2>
-      <span id="classSummaryBadge" class="badge-info"></span>
-    </div>
-    <div class="table-scroll">
-      <table>
-        <thead>
-          <tr>
-            <th rowspan="3">Roll</th>
-            <th rowspan="3" class="left">Name</th>
-            <th>Bangla 1st</th>
-            <th>Bangla 2nd</th>
-            <th>English (150)</th>
-            <th>Math</th>
-            <th>Religion</th>
-            <th>Science</th>
-            <th>ICT</th>
-            <th>BGS</th>
-            <th>Agriculture / Home Science</th>
-            <th rowspan="3">Total</th>
-            <th rowspan="3">GPA</th>
-            <th rowspan="3">Gr</th>
-            <th rowspan="3">Merit</th>
-            <th rowspan="3">Status</th>
-            <th rowspan="3" class="no-print">Del</th>
-          </tr>
-          <tr>
-            <th class="sub-th">Wr / MCQ</th>
-            <th class="sub-th">Total</th>
-            <th class="sub-th">1st / 2nd</th>
-            <th class="sub-th">Wr / MCQ</th>
-            <th class="sub-th">Wr / MCQ</th>
-            <th class="sub-th">Wr / MCQ</th>
-            <th class="sub-th">MCQ / Prac</th>
-            <th class="sub-th">Wr / MCQ</th>
-            <th class="sub-th">MCQ / Prac</th>
-          </tr>
-          <tr>
-            <th class="sub-th-bot">Tot / GP</th>
-            <th class="sub-th-bot">GP</th>
-            <th class="sub-th-bot">Tot / GP</th>
-            <th class="sub-th-bot">Tot / GP</th>
-            <th class="sub-th-bot">Tot / GP</th>
-            <th class="sub-th-bot">Tot / GP</th>
-            <th class="sub-th-bot">Tot / GP</th>
-            <th class="sub-th-bot">Tot / GP</th>
-            <th class="sub-th-bot">Tot / GP</th>
-          </tr>
-        </thead>
-        <tbody id="tabulationBody"></tbody>
-      </table>
-    </div>
-  </div>
-
-  <div class="card-panel" id="marksheetSection">
-    <div class="panel-header no-print">
-      <h2>Academic Transcript / Marksheet Preview (A4)</h2>
-      <div style="width:290px;">
-        <select id="marksheetStudentSelect" onchange="renderMarksheets(false)"></select>
-      </div>
-    </div>
-    <div id="marksheetContainer"></div>
-  </div>
-
-</div>
-
-<script>
-const DATA_KEY = "machs_eng_result_v2";
-const CFG_KEY = "machs_eng_cfg_v2";
-
-const sampleStudents = [
-  { roll: 1, name: "Dibakor Mondol Pranto", b1w: 46, b1m: 21, b2w: 24, b2m: 9, e1: 60, e2: 33, mw: 30, mm: 17, rw: 57, rm: 23, sw: 36, sm: 16, im: 20, ip: 20, bw: 55, bm: 23, am: 0, ap: 25 },
-  { roll: 2, name: "Aditya Das", b1w: 43, b1m: 19, b2w: 21, b2m: 7, e1: 55, e2: 29, mw: 46, mm: 19, rw: 50, rm: 19, sw: 23, sm: 17, im: 19, ip: 20, bw: 41, bm: 17, am: 17, ap: 23 },
-  { roll: 3, name: "Tawsif Islam Siam", b1w: 37, b1m: 21, b2w: 21, b2m: 6, e1: 60, e2: 35, mw: 29, mm: 12, rw: 36, rm: 19, sw: 20, sm: 18, im: 18, ip: 20, bw: 39, bm: 19, am: 17, ap: 24 }
-];
-
-const HAD_LOCAL_DATA = localStorage.getItem(DATA_KEY) !== null || localStorage.getItem(CFG_KEY) !== null;
-let students = JSON.parse(localStorage.getItem(DATA_KEY) || "null") || [...sampleStudents];
-let cfg = JSON.parse(localStorage.getItem(CFG_KEY) || "null") || {
-  school: "Medinimondal Anwar Chowdhury High School",
-  addr: "Medinimondal, Louhajang, Munshiganj",
-  exam: "2nd Term Examination - 2026",
-  cls: "Class: VIII | Section: B",
-  logo: "",
-  teacherSig: "",
-  headSig: ""
-};
-
-
-// Resilient local backup store. This is separate from the app's original data keys.
-const BACKUP_DB = "machs_result_safety_db";
-const BACKUP_STORE = "backups";
-let backupTimer = null;
-
-function openBackupDB() {
-  return new Promise((resolve, reject) => {
-    if (!("indexedDB" in window)) return reject(new Error("IndexedDB is unavailable"));
-    const request = indexedDB.open(BACKUP_DB, 1);
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      if (!db.objectStoreNames.contains(BACKUP_STORE)) {
-        db.createObjectStore(BACKUP_STORE, { keyPath: "id" });
-      }
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error || new Error("Could not open backup storage"));
-  });
-}
-
-function backupPayload() {
-  return {
-    app: "School Result System",
-    formatVersion: 2,
-    savedAt: new Date().toISOString(),
-    cfg: JSON.parse(JSON.stringify(cfg)),
-    students: JSON.parse(JSON.stringify(students))
-  };
-}
-
-function setBackupStatus(message, isError = false) {
-  const el = document.getElementById("backupStatus");
-  if (el) {
-    el.textContent = message;
-    el.style.color = isError ? "#b91c1c" : "#047857";
-  }
-}
-
-function scheduleAutoBackup() {
-  clearTimeout(backupTimer);
-  backupTimer = setTimeout(() => saveAutoBackup(), 500);
-}
-
-async function saveAutoBackup() {
-  try {
-    const db = await openBackupDB();
-    const payload = backupPayload();
-    await new Promise((resolve, reject) => {
-      const tx = db.transaction(BACKUP_STORE, "readwrite");
-      tx.objectStore(BACKUP_STORE).put({ id: "latest", payload });
-      tx.oncomplete = resolve;
-      tx.onerror = () => reject(tx.error);
-      tx.onabort = () => reject(tx.error || new Error("Backup transaction aborted"));
-    });
-    db.close();
-    setBackupStatus("Automatic recovery copy saved • " + new Date().toLocaleTimeString());
-  } catch (err) {
-    setBackupStatus("Automatic local backup unavailable; please download a backup file.", true);
-  }
-}
-
-async function recoverAutoBackup() {
-  try {
-    const db = await openBackupDB();
-    const record = await new Promise((resolve, reject) => {
-      const tx = db.transaction(BACKUP_STORE, "readonly");
-      const req = tx.objectStore(BACKUP_STORE).get("latest");
-      req.onsuccess = () => resolve(req.result || null);
-      req.onerror = () => reject(req.error);
-    });
-    db.close();
-    if (!record || !record.payload || !Array.isArray(record.payload.students)) return false;
-    const current = JSON.stringify({ cfg, students });
-    const recovered = JSON.stringify({ cfg: record.payload.cfg, students: record.payload.students });
-    if (current === recovered) return false;
-    if (!HAD_LOCAL_DATA && record.payload.students.length) {
-      if (confirm("A previous automatic backup was found. Restore it?")) {
-        applyBackupData(record.payload);
-        return true;
-      }
-    }
-    return false;
-  } catch (err) {
-    return false;
-  }
-}
-
-function applyBackupData(data) {
-  if (!data || !Array.isArray(data.students) || !data.cfg || typeof data.cfg !== "object") {
-    alert("This backup file is not valid for the Result System.");
-    return false;
-  }
-  students = data.students;
-  cfg = {
-    school: data.cfg.school || "",
-    addr: data.cfg.addr || "",
-    exam: data.cfg.exam || "",
-    cls: data.cfg.cls || "",
-    logo: data.cfg.logo || "",
-    teacherSig: data.cfg.teacherSig || "",
-    headSig: data.cfg.headSig || ""
-  };
-  localStorage.setItem(DATA_KEY, JSON.stringify(students));
-  localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
-  loadConfigInputs();
-  renderAll();
-  scheduleAutoBackup();
-  return true;
-}
-
-function importJSON(event) {
-  const file = event.target.files && event.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    try {
-      const data = JSON.parse(reader.result);
-      if (!confirm("বর্তমান ডেটা ব্যাকআপ ফাইলের ডেটা দিয়ে প্রতিস্থাপন হবে। চালিয়ে যাবেন?")) return;
-      if (applyBackupData(data)) alert("Backup restored successfully.");
-    } catch (err) {
-      alert("JSON file could not be read. Please select a valid Result System backup.");
-    } finally {
-      event.target.value = "";
-    }
-  };
-  reader.readAsText(file);
-}
-
-async function saveExamArchive() {
-  const payload = backupPayload();
-  const archiveId = [cfg.school, cfg.exam, cfg.cls].join(" | ");
-  try {
-    const db = await openBackupDB();
-    await new Promise((resolve, reject) => {
-      const tx = db.transaction(BACKUP_STORE, "readwrite");
-      tx.objectStore(BACKUP_STORE).put({
-        id: "exam:" + archiveId,
-        label: archiveId,
-        payload
-      });
-      tx.oncomplete = resolve;
-      tx.onerror = () => reject(tx.error);
-    });
-    db.close();
-    setBackupStatus("Saved exam copy: " + archiveId);
-    alert("এই পরীক্ষার আলাদা কপি সংরক্ষণ করা হয়েছে।");
-  } catch (err) {
-    alert("Exam archive could not be saved in this browser.");
-  }
-}
-
-async function restoreExamArchive() {
-  try {
-    const db = await openBackupDB();
-    const records = await new Promise((resolve, reject) => {
-      const tx = db.transaction(BACKUP_STORE, "readonly");
-      const req = tx.objectStore(BACKUP_STORE).getAll();
-      req.onsuccess = () => resolve(req.result || []);
-      req.onerror = () => reject(req.error);
-    });
-    db.close();
-    const archives = records.filter(r => r.id && r.id.startsWith("exam:"));
-    if (!archives.length) {
-      alert("কোনো সংরক্ষিত পরীক্ষার কপি পাওয়া যায়নি।");
-      return;
-    }
-    const labels = archives.map((r, i) => (i + 1) + ". " + r.label).join("\n");
-    const choice = prompt("যে পরীক্ষাটি ফিরিয়ে আনতে চান তার নম্বর লিখুন:\n" + labels);
-    if (choice
+        <h2>Step 1: Add
