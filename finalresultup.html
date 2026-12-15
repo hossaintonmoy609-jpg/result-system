@@ -635,12 +635,6 @@ async function restoreExamArchive() {
       alert("কোনো সংরক্ষিত পরীক্ষার কপি পাওয়া যায়নি।");
       return;
     }
-    const labels = archives.map((r, i) => `${i + 1}. ${r.label}`).join("\n");
+    const labels = archives.map((r, i) => (i + 1) + ". " + r.label).join("\n");
     const choice = prompt("যে পরীক্ষাটি ফিরিয়ে আনতে চান তার নম্বর লিখুন:\n" + labels);
-    if (choice === null) return;
-    const index = Number(choice) - 1;
-    if (!Number.isInteger(index) || index < 0 || index >= archives.length) {
-      alert("সঠিক নম্বর নির্বাচন করুন।");
-      return;
-    }
-    if (!confirm("বর্তমান ডেটা নির্বাচিত পরীক্ষার ডেটা দিয়ে প্রতিস্থাপন হবে। চালিয়ে যাব
+    if (choice
