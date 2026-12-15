@@ -80,6 +80,7 @@
   td.left, th.left { text-align: left; padding-left: 7px; }
   tbody tr:nth-child(even) { background: #f8fafc; }
 
+  /* Stacked Wr/MCQ on top and Tot/GP below inside a subject cell */
   .dual-cell { padding: 0 !important; vertical-align: middle; }
   .dual-wrap { display: flex; flex-direction: column; width: 100%; }
   .dual-top, .dual-bot {
@@ -95,6 +96,7 @@
   }
   .dual-bot { background: #f1f5f9; font-weight: 700; color: #0f294a; }
 
+  /* Bangla 2nd has Total on top and GP below */
   .b2-cell { padding: 0 !important; vertical-align: middle; }
   .b2-wrap { display: flex; flex-direction: column; width: 100%; }
   .b2-top { padding: 2px 3px; font-size: 11.5px; font-weight: 700; border-bottom: 1px solid #cbd5e1; line-height: 1.25; }
@@ -111,6 +113,7 @@
     background: var(--fail-bg); padding: 2px 6px; border-radius: 4px;
   }
 
+  /* A4 Marksheet Styling */
   .marksheet-card {
     max-width: 820px; margin: 12px auto; background: #fff;
     border: 3px solid var(--navy); outline: 2px solid var(--gold); outline-offset: -7px;
@@ -177,8 +180,15 @@
 
   .print-only-banner { display: none; text-align: center; margin-bottom: 8px; }
 
-  @page { size: A4 portrait; margin: 7mm; }
-  @page tabLandscape { size: A4 landscape; margin: 6mm; }
+  @page {
+    size: A4 portrait;
+    margin: 7mm;
+  }
+
+  @page tabLandscape {
+    size: A4 landscape;
+    margin: 6mm;
+  }
 
   @media print {
     * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
@@ -188,98 +198,54 @@
     body.mode-ms #tabulationSection { display: none !important; }
     body.mode-tab #marksheetSection { display: none !important; }
     body.mode-tab .print-only-banner { display: block; }
-    body.mode-tab { page: tabLandscape; width: 100%; }
-    body.mode-tab .container { max-width: 100%; width: 100%; }
-    body.mode-tab .table-scroll { overflow: visible !important; width: 100% !important; }
-    body.mode-tab #tabulationSection table { width: 100% !important; table-layout: auto; font-size: 10px !important; }
+    body.mode-tab {
+      page: tabLandscape;
+      width: 100%;
+    }
+    body.mode-tab .container {
+      max-width: 100%;
+      width: 100%;
+    }
+    body.mode-tab .table-scroll {
+      overflow: visible !important;
+      width: 100% !important;
+    }
+    body.mode-tab #tabulationSection table {
+      width: 100% !important;
+      table-layout: auto;
+      font-size: 10px !important;
+    }
     body.mode-tab #tabulationSection th,
-    body.mode-tab #tabulationSection td { padding: 3px 3px !important; word-break: normal; }
+    body.mode-tab #tabulationSection td {
+      padding: 3px 3px !important;
+      word-break: normal;
+    }
     body.mode-tab #tabulationSection th.sub-th,
-    body.mode-tab #tabulationSection th.sub-th-bot { font-size: 8.5px !important; padding: 2px 2px !important; }
+    body.mode-tab #tabulationSection th.sub-th-bot {
+      font-size: 8.5px !important;
+      padding: 2px 2px !important;
+    }
     body.mode-tab #tabulationSection td.left,
-    body.mode-tab #tabulationSection th.left { white-space: nowrap; padding-left: 5px !important; text-align: left; }
+    body.mode-tab #tabulationSection th.left {
+      white-space: nowrap;
+      padding-left: 5px !important;
+      text-align: left;
+    }
     body.mode-tab .dual-top span,
     body.mode-tab .dual-bot span,
     body.mode-tab .b2-top,
-    body.mode-tab .b2-bot { font-size: 9.5px !important; padding: 1.5px 2px !important; }
+    body.mode-tab .b2-bot {
+      font-size: 9.5px !important;
+      padding: 1.5px 2px !important;
+    }
 
     .marksheet-card {
       box-shadow: none; margin: 0 auto; width: 100%; max-width: 100%;
-      padding: 18px 22px; page-break-inside: avoid;
+      padding: 18px 22px;
+      page-break-inside: avoid;
     }
     .ms-inst-name { font-size: 23px; }
     .ms-info-grid { font-size: 14.5px; padding: 10px 14px; margin-bottom: 12px; }
     .ms-marks-table th { font-size: 13.5px; padding: 7px 6px; }
     .ms-marks-table th.sub-head { font-size: 13px; }
-    .ms-marks-table td { font-size: 14px; padding: 7px 6px; }
-    .ms-sec-banner td { font-size: 13px; padding: 5px 8px; }
-    .ms-stat-box strong { font-size: 18px; }
-    .ms-remark-box { font-size: 14.5px; padding: 11px 14px; margin-top: 12px; }
-    .ms-footer-sigs { margin-top: 28px; }
-    .ms-sig-item { font-size: 14px; }
-    .page-break { page-break-after: always; }
-  }
-</style>
-</head>
-<body>
-<div class="container">
-
-  <div class="top-bar no-print">
-    <div>
-      <h1>Student Result, Tabulation &amp; Transcript System</h1>
-      <p>Bulk Roll-Name Entry &bull; Subject-Wise Marks Input &bull; A4 English Marksheet &amp; PDF Export</p>
-    </div>
-    <div class="btn-row">
-      <button type="button" class="btn-success" onclick="printSingle()">Print Current Marksheet (A4)</button>
-      <button type="button" class="btn-gold" onclick="printAll()">Print All Marksheets</button>
-      <button type="button" class="btn-info" onclick="printTabulation()">Print Tabulation</button>
-      <button type="button" class="btn-light" onclick="exportJSON()">Export JSON</button>
-      <button type="button" class="btn-light" onclick="document.getElementById('importFile').click()">Import JSON</button>
-      <input id="importFile" type="file" accept=".json,application/json" style="display:none" onchange="importJSON(event)">
-    </div>
-  </div>
-
-  <details class="card-panel no-print">
-    <summary style="cursor:pointer; font-weight:700; color:var(--navy); font-size:14px;">
-      Institution Details, Exam Info, Logo &amp; Signatures (Click to Expand)
-    </summary>
-    <div class="grid-4" style="margin-top:14px;">
-      <div>
-        <label>Institution Name</label>
-        <input type="text" id="cfgSchool" value="Medinimondal Anwar Chowdhury High School" oninput="saveConfig()">
-      </div>
-      <div>
-        <label>Address</label>
-        <input type="text" id="cfgAddr" value="Medinimondal, Louhajang, Munshiganj" oninput="saveConfig()">
-      </div>
-      <div>
-        <label>Examination Title</label>
-        <input type="text" id="cfgExam" value="2nd Term Examination - 2026" oninput="saveConfig()">
-      </div>
-      <div>
-        <label>Class &amp; Section</label>
-        <input type="text" id="cfgClass" value="Class: VIII | Section: B" oninput="saveConfig()">
-      </div>
-      <div>
-        <label>School Logo Image</label>
-        <input type="file" accept="image/*" onchange="handleImg(event, 'logo')">
-      </div>
-      <div>
-        <label>Class Teacher Signature</label>
-        <input type="file" accept="image/*" onchange="handleImg(event, 'teacherSig')">
-      </div>
-      <div>
-        <label>Head Teacher Signature</label>
-        <input type="file" accept="image/*" onchange="handleImg(event, 'headSig')">
-      </div>
-      <div style="display:flex; align-items:flex-end; gap:8px;">
-        <button type="button" class="btn-light" onclick="clearImages()">Clear Images</button>
-        <button type="button" class="btn-danger" onclick="resetDemo()">Reset Demo</button>
-      </div>
-    </div>
-  </details>
-
-  <div class="grid-2 no-print">
-    <div class="card-panel">
-      <div class="panel-header">
-        <h2>Step 1: Add
+    .ms-marks-table td { font-size: 1
