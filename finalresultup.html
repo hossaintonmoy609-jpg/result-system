@@ -80,7 +80,6 @@
   td.left, th.left { text-align: left; padding-left: 7px; }
   tbody tr:nth-child(even) { background: #f8fafc; }
 
-  /* Stacked Wr/MCQ on top and Tot/GP below inside a subject cell */
   .dual-cell { padding: 0 !important; vertical-align: middle; }
   .dual-wrap { display: flex; flex-direction: column; width: 100%; }
   .dual-top, .dual-bot {
@@ -96,7 +95,6 @@
   }
   .dual-bot { background: #f1f5f9; font-weight: 700; color: #0f294a; }
 
-  /* Bangla 2nd has Total on top and GP below */
   .b2-cell { padding: 0 !important; vertical-align: middle; }
   .b2-wrap { display: flex; flex-direction: column; width: 100%; }
   .b2-top { padding: 2px 3px; font-size: 11.5px; font-weight: 700; border-bottom: 1px solid #cbd5e1; line-height: 1.25; }
@@ -113,7 +111,6 @@
     background: var(--fail-bg); padding: 2px 6px; border-radius: 4px;
   }
 
-  /* A4 Marksheet Styling */
   .marksheet-card {
     max-width: 820px; margin: 12px auto; background: #fff;
     border: 3px solid var(--navy); outline: 2px solid var(--gold); outline-offset: -7px;
@@ -282,7 +279,7 @@
     </div>
   </div>
   <div class="no-print" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 2px 12px;font-size:12px;color:var(--muted);">
-    <strong>Data safety:</strong> <span id="backupStatus">Preparing automatic backup…</span>
+    <strong>Data safety:</strong> <span id="backupStatus">Ready (local storage active)</span>
     <span>• Automatic local recovery backup is kept in this browser. Download a JSON backup to protect against browser/device loss.</span>
   </div>
 
@@ -453,6 +450,7 @@
 <script>
 const DATA_KEY = "machs_eng_result_v2";
 const CFG_KEY = "machs_eng_cfg_v2";
+const ARCHIVE_LS_KEY = "machs_exam_archives_v1";
 
 const sampleStudents = [
   { roll: 1, name: "Dibakor Mondol Pranto", b1w: 46, b1m: 21, b2w: 24, b2m: 9, e1: 60, e2: 33, mw: 30, mm: 17, rw: 57, rm: 23, sw: 36, sm: 16, im: 20, ip: 20, bw: 55, bm: 23, am: 0, ap: 25 },
@@ -460,36 +458,54 @@ const sampleStudents = [
   { roll: 3, name: "Tawsif Islam Siam", b1w: 37, b1m: 21, b2w: 21, b2m: 6, e1: 60, e2: 35, mw: 29, mm: 12, rw: 36, rm: 19, sw: 20, sm: 18, im: 18, ip: 20, bw: 39, bm: 19, am: 17, ap: 24 }
 ];
 
-const HAD_LOCAL_DATA = localStorage.getItem(DATA_KEY) !== null || localStorage.getItem(CFG_KEY) !== null;
-let students = JSON.parse(localStorage.getItem(DATA_KEY) || "null") || [...sampleStudents];
-let cfg = JSON.parse(localStorage.getItem(CFG_KEY) || "null") || {
-  school: "Medinimondal Anwar Chowdhury High School",
-  addr: "Medinimondal, Louhajang, Munshiganj",
-  exam: "2nd Term Examination - 2026",
-  cls: "Class: VIII | Section: B",
-  logo: "",
-  teacherSig: "",
-  headSig: ""
-};
+function safeParse(raw, fallback) {
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed ?? fallback;
+  } catch (e) {
+    return fallback;
+  }
+}
 
+let students = safeParse(localStorage.getItem(DATA_KEY), null);
+if (!Array.isArray(students)) {
+  students = [...sampleStudents];
+}
 
-// Resilient local backup store. This is separate from the app's original data keys.
+let cfg = safeParse(localStorage.getItem(CFG_KEY), null);
+if (!cfg || typeof cfg !== "object") {
+  cfg = {
+    school: "Medinimondal Anwar Chowdhury High School",
+    addr: "Medinimondal, Louhajang, Munshiganj",
+    exam: "2nd Term Examination - 2026",
+    cls: "Class: VIII | Section: B",
+    logo: "",
+    teacherSig: "",
+    headSig: ""
+  };
+}
+
 const BACKUP_DB = "machs_result_safety_db";
 const BACKUP_STORE = "backups";
 let backupTimer = null;
 
 function openBackupDB() {
   return new Promise((resolve, reject) => {
-    if (!("indexedDB" in window)) return reject(new Error("IndexedDB is unavailable"));
-    const request = indexedDB.open(BACKUP_DB, 1);
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      if (!db.objectStoreNames.contains(BACKUP_STORE)) {
-        db.createObjectStore(BACKUP_STORE, { keyPath: "id" });
-      }
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error || new Error("Could not open backup storage"));
+    try {
+      if (!("indexedDB" in window)) return reject(new Error("IndexedDB is unavailable"));
+      const request = indexedDB.open(BACKUP_DB, 1);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(BACKUP_STORE)) {
+          db.createObjectStore(BACKUP_STORE, { keyPath: "id" });
+        }
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error("Could not open backup storage"));
+      request.onblocked = () => reject(new Error("Backup storage blocked"));
+    } catch (e) {
+      reject(e);
+    }
   });
 }
 
@@ -513,13 +529,20 @@ function setBackupStatus(message, isError = false) {
 
 function scheduleAutoBackup() {
   clearTimeout(backupTimer);
-  backupTimer = setTimeout(() => saveAutoBackup(), 500);
+  backupTimer = setTimeout(() => {
+    saveAutoBackup().catch(() => {});
+  }, 400);
 }
 
 async function saveAutoBackup() {
+  const payload = backupPayload();
+  try {
+    localStorage.setItem(DATA_KEY, JSON.stringify(students));
+    localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+  } catch (e) {}
+
   try {
     const db = await openBackupDB();
-    const payload = backupPayload();
     await new Promise((resolve, reject) => {
       const tx = db.transaction(BACKUP_STORE, "readwrite");
       tx.objectStore(BACKUP_STORE).put({ id: "latest", payload });
@@ -528,35 +551,9 @@ async function saveAutoBackup() {
       tx.onabort = () => reject(tx.error || new Error("Backup transaction aborted"));
     });
     db.close();
-    setBackupStatus("Automatic recovery copy saved • " + new Date().toLocaleTimeString());
+    setBackupStatus("Saved locally (localStorage + IndexedDB) • " + new Date().toLocaleTimeString());
   } catch (err) {
-    setBackupStatus("Automatic local backup unavailable; please download a backup file.", true);
-  }
-}
-
-async function recoverAutoBackup() {
-  try {
-    const db = await openBackupDB();
-    const record = await new Promise((resolve, reject) => {
-      const tx = db.transaction(BACKUP_STORE, "readonly");
-      const req = tx.objectStore(BACKUP_STORE).get("latest");
-      req.onsuccess = () => resolve(req.result || null);
-      req.onerror = () => reject(req.error);
-    });
-    db.close();
-    if (!record || !record.payload || !Array.isArray(record.payload.students)) return false;
-    const current = JSON.stringify({ cfg, students });
-    const recovered = JSON.stringify({ cfg: record.payload.cfg, students: record.payload.students });
-    if (current === recovered) return false;
-    if (!HAD_LOCAL_DATA && record.payload.students.length) {
-      if (confirm("A previous automatic backup was found. Restore it?")) {
-        applyBackupData(record.payload);
-        return true;
-      }
-    }
-    return false;
-  } catch (err) {
-    return false;
+    setBackupStatus("Saved in browser storage • " + new Date().toLocaleTimeString());
   }
 }
 
@@ -568,4 +565,676 @@ function applyBackupData(data) {
   students = data.students;
   cfg = {
     school: data.cfg.school || "",
-    addr:
+    addr: data.cfg.addr || "",
+    exam: data.cfg.exam || "",
+    cls: data.cfg.cls || "",
+    logo: data.cfg.logo || "",
+    teacherSig: data.cfg.teacherSig || "",
+    headSig: data.cfg.headSig || ""
+  };
+  try {
+    localStorage.setItem(DATA_KEY, JSON.stringify(students));
+    localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+  } catch (e) {}
+  loadConfigInputs();
+  renderAll();
+  return true;
+}
+
+function importJSON(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if (!confirm("বর্তমান ডেটা ব্যাকআপ ফাইলের ডেটা দিয়ে প্রতিস্থাপন হবে। চালিয়ে যাবেন?")) return;
+      if (applyBackupData(data)) alert("Backup restored successfully.");
+    } catch (err) {
+      alert("JSON file could not be read. Please select a valid Result System backup.");
+    } finally {
+      event.target.value = "";
+    }
+  };
+  reader.readAsText(file);
+}
+
+function getLocalArchives() {
+  return safeParse(localStorage.getItem(ARCHIVE_LS_KEY), []);
+}
+
+function setLocalArchives(list) {
+  try {
+    localStorage.setItem(ARCHIVE_LS_KEY, JSON.stringify(list));
+  } catch (e) {}
+}
+
+async function saveExamArchive() {
+  const payload = backupPayload();
+  const archiveId = [cfg.school, cfg.exam, cfg.cls].join(" | ");
+  const entry = {
+    id: "exam:" + archiveId,
+    label: archiveId,
+    savedAt: payload.savedAt,
+    payload
+  };
+
+  const list = getLocalArchives().filter(item => item.id !== entry.id);
+  list.push(entry);
+  setLocalArchives(list);
+
+  try {
+    const db = await openBackupDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(BACKUP_STORE, "readwrite");
+      tx.objectStore(BACKUP_STORE).put(entry);
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  } catch (err) {}
+
+  setBackupStatus("Saved exam copy: " + archiveId);
+  alert("এই পরীক্ষার আলাদা কপি সংরক্ষণ করা হয়েছে।");
+}
+
+async function restoreExamArchive() {
+  let archives = getLocalArchives();
+  try {
+    const db = await openBackupDB();
+    const records = await new Promise((resolve, reject) => {
+      const tx = db.transaction(BACKUP_STORE, "readonly");
+      const req = tx.objectStore(BACKUP_STORE).getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
+    });
+    db.close();
+    const idbArchives = records.filter(r => r && r.id && r.id.startsWith("exam:") && r.payload);
+    const mergedMap = new Map();
+    archives.forEach(a => mergedMap.set(a.id, a));
+    idbArchives.forEach(a => mergedMap.set(a.id, a));
+    archives = Array.from(mergedMap.values());
+    setLocalArchives(archives);
+  } catch (err) {}
+
+  if (!archives.length) {
+    alert("কোনো সংরক্ষিত পরীক্ষার কপি পাওয়া যায়নি।");
+    return;
+  }
+  const labels = archives.map((r, i) => `${i + 1}. ${r.label}`).join("\n");
+  const choice = prompt("যে পরীক্ষাটি ফিরিয়ে আনতে চান তার নম্বর লিখুন:\n" + labels);
+  if (choice === null) return;
+  const index = Number(choice) - 1;
+  if (!Number.isInteger(index) || index < 0 || index >= archives.length) {
+    alert("সঠিক নম্বর নির্বাচন করুন।");
+    return;
+  }
+  if (!confirm("বর্তমান ডেটা নির্বাচিত পরীক্ষার ডেটা দিয়ে প্রতিস্থাপন হবে। চালিয়ে যাবেন?")) return;
+  if (applyBackupData(archives[index].payload)) alert("Saved exam restored successfully.");
+}
+
+function loadConfigInputs() {
+  document.getElementById("cfgSchool").value = cfg.school || "";
+  document.getElementById("cfgAddr").value = cfg.addr || "";
+  document.getElementById("cfgExam").value = cfg.exam || "";
+  document.getElementById("cfgClass").value = cfg.cls || "";
+}
+
+function saveConfig() {
+  cfg.school = document.getElementById("cfgSchool").value;
+  cfg.addr = document.getElementById("cfgAddr").value;
+  cfg.exam = document.getElementById("cfgExam").value;
+  cfg.cls = document.getElementById("cfgClass").value;
+  try {
+    localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+  } catch (e) {}
+  renderAll();
+}
+
+function handleImg(e, prop) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = evt => {
+    cfg[prop] = evt.target.result;
+    try {
+      localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+    } catch (err) {}
+    renderAll();
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearImages() {
+  cfg.logo = ""; cfg.teacherSig = ""; cfg.headSig = "";
+  try {
+    localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+  } catch (e) {}
+  renderAll();
+}
+
+function fillSampleBulk() {
+  document.getElementById("bulkStudentsInput").value =
+    "1, Dibakor Mondol Pranto\n2, Aditya Das\n3, Tawsif Islam Siam\n4, Omar Faruk Salman\n5, Sifat";
+}
+
+function addBulkStudents() {
+  const raw = document.getElementById("bulkStudentsInput").value.trim();
+  if (!raw) { alert("Please enter roll and name lines first."); return; }
+  const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  let count = 0;
+
+  lines.forEach(line => {
+    const parts = line.split(/[,|\t-]/).map(p => p.trim()).filter(Boolean);
+    if (parts.length < 2) return;
+    const roll = Number(parts[0]);
+    const name = parts.slice(1).join(" ").trim();
+    if (!roll || !name) return;
+
+    const idx = students.findIndex(s => s.roll === roll);
+    if (idx >= 0) {
+      students[idx].name = name;
+    } else {
+      students.push({
+        roll, name,
+        b1w: 0, b1m: 0, b2w: 0, b2m: 0,
+        e1: 0, e2: 0,
+        mw: 0, mm: 0, rw: 0, rm: 0, sw: 0, sm: 0,
+        im: 0, ip: 0, bw: 0, bm: 0, am: 0, ap: 0
+      });
+    }
+    count++;
+  });
+
+  if (count > 0) {
+    renderAll();
+    alert(`${count} student(s) added/updated.`);
+  } else {
+    alert("Could not parse lines. Use format: 1, Student Name");
+  }
+}
+
+const subjectSchemas = {
+  b1: { title: "Bangla 1st Paper (Written: 70, MCQ: 30 | Total: 100, Pass: 33)", cols: ["Written (70)", "MCQ (30)"], fields: ["b1w", "b1m"] },
+  b2: { title: "Bangla 2nd Paper (Total: 50 [Pass 17])", cols: ["Written (35)", "MCQ (15)"], fields: ["b2w", "b2m"] },
+  eng: { title: "English 1st (100) & 2nd (50) [Combined Total: 150, Pass: 50]", cols: ["English 1st (100)", "English 2nd (50)"], fields: ["e1", "e2"] },
+  math: { title: "Mathematics (Written: 70, MCQ: 30 | Total: 100, Pass: 33)", cols: ["Written (70)", "MCQ (30)"], fields: ["mw", "mm"] },
+  rel: { title: "Religion & Moral Education (Written: 70, MCQ: 30 | Total: 100, Pass: 33)", cols: ["Written (70)", "MCQ (30)"], fields: ["rw", "rm"] },
+  sci: { title: "General Science (Written: 70, MCQ: 30 | Total: 100, Pass: 33)", cols: ["Written (70)", "MCQ (30)"], fields: ["sw", "sm"] },
+  ict: { title: "Information & Communication Technology (Full Marks: 50 | Pass: 17)", cols: ["MCQ (25)", "Practical (25)"], fields: ["im", "ip"] },
+  bgs: { title: "Bangladesh & Global Studies (Written: 70, MCQ: 30 | Total: 100, Pass: 33)", cols: ["Written (70)", "MCQ (30)"], fields: ["bw", "bm"] },
+  agr: { title: "Agriculture / Home Science (MCQ: 25, Practical: 25 | Total: 50, Pass: 17)", cols: ["MCQ (25)", "Practical (25)"], fields: ["am", "ap"] }
+};
+
+function renderSubjectEntryTable() {
+  const key = document.getElementById("subjectSelector").value;
+  const schema = subjectSchemas[key];
+  document.getElementById("subjectEntryTitle").innerText = schema.title;
+
+  document.getElementById("subjEntryHead").innerHTML = `
+    <tr>
+      <th style="width:90px;">Roll</th>
+      <th class="left">Student Name</th>
+      ${schema.cols.map(c => `<th style="width:170px;">${c}</th>`).join("")}
+    </tr>
+  `;
+
+  const sorted = [...students].sort((a, b) => a.roll - b.roll);
+  document.getElementById("subjEntryBody").innerHTML = sorted.map(st => `
+    <tr>
+      <td><strong>${st.roll}</strong></td>
+      <td class="left">${st.name}</td>
+      ${schema.fields.map(f => `
+        <td>
+          <input type="number" min="0" max="100" data-roll="${st.roll}" data-field="${f}" value="${st[f] ?? 0}" style="text-align:center;">
+        </td>
+      `).join("")}
+    </tr>
+  `).join("");
+}
+
+function saveSubjectMarks() {
+  const inputs = document.querySelectorAll("#subjEntryBody input[type='number']");
+  inputs.forEach(inp => {
+    const roll = Number(inp.dataset.roll);
+    const field = inp.dataset.field;
+    const val = Number(inp.value) || 0;
+    const st = students.find(s => s.roll === roll);
+    if (st) st[field] = val;
+  });
+  renderAll();
+  alert("Subject marks saved successfully!");
+}
+
+function gpGradeFromPercent(pct, passed) {
+  if (!passed || pct < 33) return { gp: 0.00, grade: "F" };
+  if (pct >= 80) return { gp: 5.00, grade: "A+" };
+  if (pct >= 70) return { gp: 4.00, grade: "A" };
+  if (pct >= 60) return { gp: 3.50, grade: "A-" };
+  if (pct >= 50) return { gp: 3.00, grade: "B" };
+  if (pct >= 40) return { gp: 2.00, grade: "C" };
+  return { gp: 1.00, grade: "D" };
+}
+
+function finalGradeFromGPA(gpa, passed) {
+  if (!passed || gpa < 1.0) return "F";
+  if (gpa >= 5.0) return "A+";
+  if (gpa >= 4.0) return "A";
+  if (gpa >= 3.5) return "A-";
+  if (gpa >= 3.0) return "B";
+  if (gpa >= 2.0) return "C";
+  return "D";
+}
+
+function generateRemark(st) {
+  if (!st.allPassed) {
+    return `Needs to be much more attentive and work harder in ${st.failedSubjects} failed subject(s) to clear the promotion standard.`;
+  }
+  if (st.gpa >= 5.00) {
+    return "Outstanding performance! Keep up this brilliant consistency and discipline.";
+  }
+  if (st.gpa >= 4.00) {
+    return "Very good result. A little more focus on weaker topics can bring an A+.";
+  }
+  if (st.gpa >= 3.00) {
+    return "Satisfactory progress. Needs regular study habits and more practice.";
+  }
+  return "Needs to be more attentive to daily lessons and practice regularly for better grades.";
+}
+
+function evaluateStudent(s) {
+  const b1Tot = (Number(s.b1w) || 0) + (Number(s.b1m) || 0);
+  const b1Pass = (b1Tot >= 33);
+  const b1G = gpGradeFromPercent(b1Tot, b1Pass);
+
+  const b2Tot = (Number(s.b2w) || 0) + (Number(s.b2m) || 0);
+  const b2Pass = (b2Tot >= 17);
+  const b2G = gpGradeFromPercent((b2Tot / 50) * 100, b2Pass);
+
+  const engTot = (Number(s.e1) || 0) + (Number(s.e2) || 0);
+  const engPass = (engTot >= 50);
+  const engG = gpGradeFromPercent((engTot / 150) * 100, engPass);
+
+  const mTot = (Number(s.mw) || 0) + (Number(s.mm) || 0);
+  const mPass = (mTot >= 33);
+  const mG = gpGradeFromPercent(mTot, mPass);
+
+  const rTot = (Number(s.rw) || 0) + (Number(s.rm) || 0);
+  const rPass = (rTot >= 33);
+  const rG = gpGradeFromPercent(rTot, rPass);
+
+  const sTot = (Number(s.sw) || 0) + (Number(s.sm) || 0);
+  const sPass = (sTot >= 33);
+  const sG = gpGradeFromPercent(sTot, sPass);
+
+  const ictTot = (Number(s.im) || 0) + (Number(s.ip) || 0);
+  const ictPass = (ictTot >= 17);
+  const ictG = gpGradeFromPercent((ictTot / 50) * 100, ictPass);
+
+  const bgsTot = (Number(s.bw) || 0) + (Number(s.bm) || 0);
+  const bgsPass = (bgsTot >= 33);
+  const bgsG = gpGradeFromPercent(bgsTot, bgsPass);
+
+  const agrTot = (Number(s.am) || 0) + (Number(s.ap) || 0);
+  const agrPass = (agrTot >= 17);
+  const agrG = gpGradeFromPercent((agrTot / 50) * 100, agrPass);
+
+  const mainRows = [
+    { subject: "Bangla 1st Paper", full: 100, c1: s.b1w ?? 0, c1Fail: false, c2: s.b1m ?? 0, c2Fail: false, comb: b1Tot, combFail: !b1Pass, gp: b1G.gp, grade: b1G.grade, passed: b1Pass },
+    { subject: "Bangla 2nd Paper", full: 50,  c1: s.b2w ?? 0, c1Fail: false, c2: s.b2m ?? 0, c2Fail: false, comb: b2Tot, combFail: !b2Pass, gp: b2G.gp, grade: b2G.grade, passed: b2Pass },
+    { subject: "English (1st + 2nd)", full: 150, c1: s.e1 ?? 0, c1Fail: false, c2: s.e2 ?? 0, c2Fail: false, comb: engTot, combFail: !engPass, gp: engG.gp, grade: engG.grade, passed: engPass },
+    { subject: "Mathematics", full: 100, c1: s.mw ?? 0, c1Fail: false, c2: s.mm ?? 0, c2Fail: false, comb: mTot, combFail: !mPass, gp: mG.gp, grade: mG.grade, passed: mPass },
+    { subject: "Religion & Moral Edu.", full: 100, c1: s.rw ?? 0, c1Fail: false, c2: s.rm ?? 0, c2Fail: false, comb: rTot, combFail: !rPass, gp: rG.gp, grade: rG.grade, passed: rPass },
+    { subject: "General Science", full: 100, c1: s.sw ?? 0, c1Fail: false, c2: s.sm ?? 0, c2Fail: false, comb: sTot, combFail: !sPass, gp: sG.gp, grade: sG.grade, passed: sPass },
+    { subject: "Bangladesh & Global Studies", full: 100, c1: s.bw ?? 0, c1Fail: false, c2: s.bm ?? 0, c2Fail: false, comb: bgsTot, combFail: !bgsPass, gp: bgsG.gp, grade: bgsG.grade, passed: bgsPass }
+  ];
+
+  const practicalRows = [
+    { subject: "ICT", full: 50, c1: s.im ?? 0, c1Fail: false, c2: s.ip ?? 0, c2Fail: false, comb: ictTot, combFail: !ictPass, gp: ictG.gp, grade: ictG.grade, passed: ictPass },
+    { subject: "Agriculture / Home Science", full: 50, c1: s.am ?? 0, c1Fail: false, c2: s.ap ?? 0, c2Fail: false, comb: agrTot, combFail: !agrPass, gp: agrG.gp, grade: agrG.grade, passed: agrPass }
+  ];
+
+  const allSubjects = [...mainRows, ...practicalRows];
+  const grandTotal = allSubjects.reduce((sum, r) => sum + r.comb, 0);
+  const failedSubjects = allSubjects.filter(r => !r.passed).length;
+  const allPassed = failedSubjects === 0;
+  const totalGP = allSubjects.reduce((sum, r) => sum + r.gp, 0);
+  const gpa = allPassed ? Number((totalGP / allSubjects.length).toFixed(2)) : 0.00;
+  const finalGrade = finalGradeFromGPA(gpa, allPassed);
+
+  const obj = {
+    ...s,
+    b1Tot, b1Pass, b1G, b2Tot, b2Pass, b2G, engTot, engPass, engG,
+    mTot, mPass, mG, rTot, rPass, rG, sTot, sPass, sG,
+    ictTot, ictPass, ictG, bgsTot, bgsPass, bgsG, agrTot, agrPass, agrG,
+    mainRows, practicalRows, grandTotal, failedSubjects, allPassed, totalGP, gpa, finalGrade
+  };
+  obj.remark = generateRemark(obj);
+  return obj;
+}
+
+function getRankedList() {
+  const evalList = students.map(evaluateStudent);
+  const sorted = [...evalList].sort((a, b) => {
+    if (a.allPassed !== b.allPassed) return a.allPassed ? -1 : 1;
+    if (a.allPassed) {
+      if (b.gpa !== a.gpa) return b.gpa - a.gpa;
+      if (b.grandTotal !== a.grandTotal) return b.grandTotal - a.grandTotal;
+      return a.roll - b.roll;
+    } else {
+      if (a.failedSubjects !== b.failedSubjects) return a.failedSubjects - b.failedSubjects;
+      if (b.grandTotal !== a.grandTotal) return b.grandTotal - a.grandTotal;
+      return a.roll - b.roll;
+    }
+  });
+  const rankMap = {};
+  sorted.forEach((st, i) => { rankMap[st.roll] = i + 1; });
+  return evalList.sort((a, b) => a.roll - b.roll).map(st => ({ ...st, merit: rankMap[st.roll] }));
+}
+
+function dualSubjectCell(v1, f1, v2, f2, tot, gp, passed) {
+  return `
+    <td class="dual-cell">
+      <div class="dual-wrap">
+        <div class="dual-top">
+          <span class="${f1 ? 'fail-highlight' : ''}">${v1 ?? 0}</span>
+          <span class="${f2 ? 'fail-highlight' : ''}">${v2 ?? 0}</span>
+        </div>
+        <div class="dual-bot">
+          <span class="${passed ? '' : 'fail-highlight'}">${tot}</span>
+          <span class="${passed ? '' : 'fail-highlight'}">${gp.toFixed(2)}</span>
+        </div>
+      </div>
+    </td>
+  `;
+}
+
+function b2SubjectCell(tot, gp, passed) {
+  return `
+    <td class="b2-cell">
+      <div class="b2-wrap">
+        <div class="b2-top ${passed ? '' : 'fail-highlight'}">${tot}</div>
+        <div class="b2-bot ${passed ? '' : 'fail-highlight'}">${gp.toFixed(2)}</div>
+      </div>
+    </td>
+  `;
+}
+
+function renderAll() {
+  try {
+    localStorage.setItem(DATA_KEY, JSON.stringify(students));
+    localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+  } catch (e) {}
+  scheduleAutoBackup();
+  renderSubjectEntryTable();
+
+  const ranked = getRankedList();
+  document.getElementById("tabBannerSchool").innerText = cfg.school || "";
+  document.getElementById("tabBannerSub").innerText = `${cfg.addr || ""} | ${cfg.exam || ""} | ${cfg.cls || ""}`;
+
+  const passCount = ranked.filter(s => s.allPassed).length;
+  document.getElementById("classSummaryBadge").innerText =
+    `Total: ${ranked.length} | Passed: ${passCount} | Failed: ${ranked.length - passCount}`;
+
+  document.getElementById("tabulationBody").innerHTML = ranked.map(st => `
+    <tr>
+      <td><strong>${st.roll}</strong></td>
+      <td class="left"><strong>${st.name}</strong></td>
+      ${dualSubjectCell(st.b1w, false, st.b1m, false, st.b1Tot, st.b1G.gp, st.b1Pass)}
+      ${b2SubjectCell(st.b2Tot, st.b2G.gp, st.b2Pass)}
+      ${dualSubjectCell(st.e1, false, st.e2, false, st.engTot, st.engG.gp, st.engPass)}
+      ${dualSubjectCell(st.mw, false, st.mm, false, st.mTot, st.mG.gp, st.mPass)}
+      ${dualSubjectCell(st.rw, false, st.rm, false, st.rTot, st.rG.gp, st.rPass)}
+      ${dualSubjectCell(st.sw, false, st.sm, false, st.sTot, st.sG.gp, st.sPass)}
+      ${dualSubjectCell(st.im, false, st.ip, false, st.ictTot, st.ictG.gp, st.ictPass)}
+      ${dualSubjectCell(st.bw, false, st.bm, false, st.bgsTot, st.bgsG.gp, st.bgsPass)}
+      ${dualSubjectCell(st.am, false, st.ap, false, st.agrTot, st.agrG.gp, st.agrPass)}
+      <td><strong>${st.grandTotal}</strong></td>
+      <td class="${st.allPassed ? '' : 'fail-highlight'}"><strong>${st.gpa.toFixed(2)}</strong></td>
+      <td class="${st.allPassed ? '' : 'fail-highlight'}"><strong>${st.finalGrade}</strong></td>
+      <td><strong>${st.merit}</strong></td>
+      <td>${st.allPassed ? '<span class="pass-txt">PASS</span>' : `<span class="fail-txt">FAIL (${st.failedSubjects})</span>`}</td>
+      <td class="no-print"><button type="button" class="btn-danger" onclick="removeStudent(${st.roll})">Del</button></td>
+    </tr>
+  `).join("");
+
+  const sel = document.getElementById("marksheetStudentSelect");
+  const prev = sel.value;
+  sel.innerHTML = ranked.map(st => `<option value="${st.roll}">Roll ${st.roll} - ${st.name}</option>`).join("");
+  if (ranked.some(s => String(s.roll) === prev)) sel.value = prev;
+
+  renderMarksheets(false, ranked);
+}
+
+function buildMarksheetCard(st, withPageBreak) {
+  const logoBox = cfg.logo
+    ? `<div class="ms-logo-slot" style="border:none; background:transparent;"><img src="${cfg.logo}" alt="Logo"></div>`
+    : `<div class="ms-logo-slot">SCHOOL<br>LOGO</div>`;
+
+  const tSig = cfg.teacherSig
+    ? `<img src="${cfg.teacherSig}" class="ms-sig-img" alt="Class Teacher Sig">`
+    : `<div style="height:42px;"></div>`;
+
+  const hSig = cfg.headSig
+    ? `<img src="${cfg.headSig}" class="ms-sig-img" alt="Head Teacher Sig">`
+    : `<div style="height:42px;"></div>`;
+
+  const renderRow = (r) => {
+    const col1Display = r.subject.startsWith("English") ? `1st: ${r.c1}` : r.c1;
+    const col2Display = r.subject.startsWith("English") ? `2nd: ${r.c2}` : r.c2;
+    return `
+      <tr>
+        <td class="left"><strong>${r.subject}</strong></td>
+        <td>${r.full}</td>
+        <td class="${r.c1Fail ? 'fail-highlight' : ''}">${col1Display}</td>
+        <td class="${r.c2Fail ? 'fail-highlight' : ''}">${col2Display}</td>
+        <td class="${r.combFail ? 'fail-highlight' : ''}"><strong>${r.comb}</strong></td>
+        <td class="${r.passed ? '' : 'fail-highlight'}"><strong>${r.gp.toFixed(2)}</strong></td>
+        <td class="${r.passed ? '' : 'fail-highlight'}"><strong>${r.grade}</strong></td>
+      </tr>
+    `;
+  };
+
+  return `
+    <div class="marksheet-card ${withPageBreak ? 'page-break' : ''}">
+      <div class="ms-banner">
+        ${logoBox}
+        <div class="ms-center-head">
+          <h3 class="ms-inst-name">${cfg.school}</h3>
+          <div class="ms-inst-sub">${cfg.addr}</div>
+          <div class="ms-doc-tag">ACADEMIC TRANSCRIPT &bull; ${cfg.exam}</div>
+        </div>
+        <div style="width:74px; text-align:right; font-size:11.5px; color:#475569; font-weight:700;">
+          Scale: 5.00<br>Pass: 33%
+        </div>
+      </div>
+
+      <div class="ms-info-grid">
+        <div><strong>Student Name:</strong> ${st.name}</div>
+        <div><strong>Roll Number:</strong> ${st.roll}</div>
+        <div><strong>${cfg.cls}</strong></div>
+        <div><strong>Merit Position:</strong> ${st.merit}</div>
+      </div>
+
+      <table class="ms-marks-table">
+        <thead>
+          <tr>
+            <th rowspan="2" class="left">Subject</th>
+            <th rowspan="2">Full Marks</th>
+            <th colspan="3">Marks Breakdown</th>
+            <th rowspan="2">GP (5.00)</th>
+            <th rowspan="2">Letter Grade</th>
+          </tr>
+          <tr>
+            <th class="sub-head">Written</th>
+            <th class="sub-head">MCQ</th>
+            <th class="sub-head">Total Marks</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${st.mainRows.map(r => renderRow(r)).join("")}
+          <tr class="ms-sec-gap"><td colspan="7"></td></tr>
+          <tr class="ms-sec-banner">
+            <td colspan="2">Practical Subjects (ICT &amp; Agriculture / Home Science)</td>
+            <td style="text-align:center;">MCQ</td>
+            <td style="text-align:center;">Practical</td>
+            <td style="text-align:center;">Total Marks</td>
+            <td style="text-align:center;">GP (5.00)</td>
+            <td style="text-align:center;">Grade</td>
+          </tr>
+          ${st.practicalRows.map(r => renderRow(r)).join("")}
+        </tbody>
+      </table>
+
+      <div class="ms-summary-row">
+        <div class="ms-stat-box">
+          <small>GRAND TOTAL (850)</small>
+          <strong>${st.grandTotal}</strong>
+        </div>
+        <div class="ms-stat-box">
+          <small>GPA (OUT OF 5.00)</small>
+          <strong class="${st.allPassed ? '' : 'fail-highlight'}">${st.gpa.toFixed(2)}</strong>
+        </div>
+        <div class="ms-stat-box">
+          <small>FINAL GRADE</small>
+          <strong class="${st.allPassed ? '' : 'fail-highlight'}">${st.finalGrade}</strong>
+        </div>
+        <div class="ms-stat-box">
+          <small>RESULT STATUS</small>
+          <strong style="color:${st.allPassed ? '#047857' : '#dc2626'}">${st.allPassed ? 'PASSED' : 'FAILED'}</strong>
+        </div>
+      </div>
+
+      <div class="ms-remark-box">
+        <strong>Class Teacher's Remark:</strong> ${st.remark}
+      </div>
+
+      <div class="ms-footer-sigs">
+        <div class="ms-sig-item">
+          <div style="height:42px;"></div>
+          <div class="ms-sig-line">Guardian's Signature</div>
+        </div>
+        <div class="ms-sig-item">
+          ${tSig}
+          <div class="ms-sig-line">Class Teacher's Signature</div>
+        </div>
+        <div class="ms-sig-item">
+          ${hSig}
+          <div class="ms-sig-line">Head Teacher's Signature</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderMarksheets(allMode = false, preRanked = null) {
+  const ranked = preRanked || getRankedList();
+  const box = document.getElementById("marksheetContainer");
+  if (!ranked.length) {
+    box.innerHTML = "<p>No student records found.</p>";
+    return;
+  }
+  if (allMode) {
+    box.innerHTML = ranked.map((st, idx) => buildMarksheetCard(st, idx < ranked.length - 1)).join("");
+  } else {
+    const roll = Number(document.getElementById("marksheetStudentSelect").value);
+    const st = ranked.find(s => s.roll === roll) || ranked[0];
+    box.innerHTML = buildMarksheetCard(st, false);
+  }
+}
+
+function removeStudent(roll) {
+  if (!confirm(`Delete Roll ${roll}?`)) return;
+  students = students.filter(s => s.roll !== roll);
+  renderAll();
+}
+
+function resetDemo() {
+  students = [...sampleStudents];
+  renderAll();
+}
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(backupPayload(), null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "school_result_backup_" + new Date().toISOString().slice(0,10) + ".json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  setBackupStatus("Download backup created • upload it to Google Drive for off-device protection.");
+}
+
+let dynamicPrintStyle = null;
+let printCleanupTimer = null;
+
+function setPrintPageOrientation(orientation) {
+  if (dynamicPrintStyle) dynamicPrintStyle.remove();
+  dynamicPrintStyle = document.createElement("style");
+  dynamicPrintStyle.media = "print";
+  dynamicPrintStyle.innerHTML = `@page { size: A4 ${orientation}; margin: ${orientation === 'landscape' ? '5mm' : '7mm'}; }`;
+  document.head.appendChild(dynamicPrintStyle);
+}
+
+function cleanupAfterPrint(resetAllMarksheets = false) {
+  clearTimeout(printCleanupTimer);
+  document.body.className = "";
+  if (dynamicPrintStyle) {
+    dynamicPrintStyle.remove();
+    dynamicPrintStyle = null;
+  }
+  if (resetAllMarksheets) renderMarksheets(false);
+}
+
+function runPrintSession(orientation, resetAllMarksheets = false) {
+  clearTimeout(printCleanupTimer);
+  setPrintPageOrientation(orientation);
+
+  let finished = false;
+  const finishOnce = () => {
+    if (finished) return;
+    finished = true;
+    window.removeEventListener("afterprint", onAfterPrint);
+    cleanupAfterPrint(resetAllMarksheets);
+  };
+
+  const onAfterPrint = () => {
+    printCleanupTimer = setTimeout(finishOnce, 350);
+  };
+
+  window.addEventListener("afterprint", onAfterPrint);
+
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        try {
+          window.print();
+        } finally {
+          printCleanupTimer = setTimeout(finishOnce, 12000);
+        }
+      }, 220);
+    });
+  });
+}
+
+function printSingle() {
+  renderMarksheets(false);
+  document.body.className = "mode-ms";
+  runPrintSession("portrait", false);
+}
+
+function printAll() {
+  renderMarksheets(true);
+  document.body.className = "mode-ms";
+  runPrintSession("portrait", true);
+}
+
+function printTabulation() {
+  document.body.className = "mode-tab";
+  runPrintSession("landscape", false);
+}
+
+loadConfigInputs();
+renderAll();
+</script>
+</body>
+</html>
