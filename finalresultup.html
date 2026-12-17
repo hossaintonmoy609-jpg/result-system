@@ -1216,16 +1216,69 @@ function runPrintSession(orientation, resetAllMarksheets = false) {
   });
 }
 
+function openMarksheetPrintWindow(allMode) {
+  const ranked = getRankedList();
+  if (!ranked.length) {
+    alert("No student records found.");
+    return;
+  }
+
+  let cardsHtml = "";
+  if (allMode) {
+    cardsHtml = ranked.map((st, idx) => buildMarksheetCard(st, idx < ranked.length - 1)).join("");
+  } else {
+    const roll = Number(document.getElementById("marksheetStudentSelect").value);
+    const st = ranked.find(s => s.roll === roll) || ranked[0];
+    cardsHtml = buildMarksheetCard(st, false);
+  }
+
+  const win = window.open("", "_blank", "width=900,height=700");
+  if (!win) {
+    alert("Please allow pop-ups in your browser to print marksheets properly.");
+    return;
+  }
+
+  const pageStyle = document.querySelector("style")?.innerHTML || "";
+
+  win.document.open();
+  win.document.write(`
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+      <meta charset="UTF-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <title>Marksheet Print</title>
+      <style>
+        ${pageStyle}
+        @page { size: A4 portrait; margin: 7mm; }
+        body { background: #fff !important; padding: 0 !important; margin: 0 !important; }
+        .marksheet-card { box-shadow: none !important; margin: 0 auto !important; max-width: 100% !important; }
+      </style>
+    </head>
+    <body>
+      ${cardsHtml}
+      <script>
+        window.onload = function () {
+          setTimeout(function () {
+            window.print();
+            setTimeout(function () {
+              try { window.close(); } catch (e) {}
+            }, 800);
+          }, 300);
+        };
+      <\/script>
+    </body>
+    </html>
+  `);
+  win.document.close();
+}
+
 function printSingle() {
-  renderMarksheets(false);
-  document.body.className = "mode-ms";
-  runPrintSession("portrait", false);
+  openMarksheetPrintWindow(false);
 }
 
 function printAll() {
-  renderMarksheets(true);
-  document.body.className = "mode-ms";
-  runPrintSession("portrait", true);
+  openMarksheetPrintWindow(true);
 }
 
 function printTabulation() {
